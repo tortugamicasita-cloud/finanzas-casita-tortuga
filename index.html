@@ -9,6 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
 
   <!-- Librerías para exportación a PNG y PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html-to-image/1.11.13/html-to-image.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -711,14 +712,7 @@
        (Configuración del proyecto → Tus apps → Configuración del SDK). Ejemplo:
        window.CASITA_FIREBASE = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
        Estos valores no son secretos: la seguridad la dan las reglas de Firestore. -->
-  <script>window.CASITA_FIREBASE = {
-  apiKey: "AIzaSyCNvhj7mWGN1MZeT0G14wz5ORStAK3-dgs",
-  authDomain: "casita-tortuga-controlfinanzas.firebaseapp.com",
-  projectId: "casita-tortuga-controlfinanzas",
-  storageBucket: "casita-tortuga-controlfinanzas.firebasestorage.app",
-  messagingSenderId: "247789149085",
-  appId: "1:247789149085:web:5d22d11e4e3bd641326d74"
-};</script>
+  <script>window.CASITA_FIREBASE = null;</script>
 
     <script>
     (function () {
@@ -2361,56 +2355,149 @@
         reader.readAsText(file);
       }
 
-      /* ================= EXPORTACIÓN PDF / PNG ================= */
+      /* ================= EXPORTACIÓN PDF / PNG =================
+         La captura la dibuja el propio motor del navegador (html-to-image), dentro de un marco de 1280 px:
+         así el texto, las etiquetas y el calendario salen idénticos a la pantalla y el diseño de escritorio
+         no cambia según el tamaño del dispositivo. html2canvas queda solo como respaldo si ese motor falla. */
+      const EXPORT_BG = '#F9F6F0';
+
+      function buildExportClone() {
+        const originalRoot = $('dashboardRoot');
+        const clone = originalRoot.cloneNode(true);
+        clone.removeAttribute('id');
+        clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); // evita ids duplicados
+
+        const origFields = originalRoot.querySelectorAll('input, select, textarea');
+        const cloneFields = clone.querySelectorAll('input, select, textarea');
+        origFields.forEach((o, i) => {
+          const c = cloneFields[i];
+          if (!c) return;
+          if (o.tagName === 'SELECT') {
+            const div = document.createElement('div');
+            div.className = c.className + ' flex items-center';
+            div.textContent = o.options[o.selectedIndex] ? o.options[o.selectedIndex].text : '';
+            c.replaceWith(div);
+          } else if (o.tagName === 'TEXTAREA') {
+            const div = document.createElement('div');
+            div.className = c.className.replace('resize-none', '').replace('overflow-hidden', '');
+            div.style.whiteSpace = 'pre-wrap';
+            div.textContent = o.value;
+            c.replaceWith(div);
+          } else {
+            const type = (o.getAttribute('type') || 'text').toLowerCase();
+            if (['checkbox', 'radio', 'hidden', 'button', 'submit', 'range', 'file'].indexOf(type) >= 0) {
+              c.setAttribute('value', o.value);
+              c.value = o.value;
+            } else {
+              // Los campos se dibujan como cajas con el mismo estilo: así no queda el hueco de las flechas de los campos numéricos
+              const div = document.createElement('div');
+              const align = [];
+              c.className.split(/\s+/).forEach((tk) => {
+                const m = /^((?:[a-z0-9\[\]-]+:)*)text-(right|center)$/.exec(tk);
+                if (m) align.push(m[1] + (m[2] === 'right' ? 'justify-end' : 'justify-center'));
+              });
+              div.className = c.className + ' flex items-center ' + align.join(' ');
+              div.style.whiteSpace = 'nowrap';
+              div.style.overflow = 'hidden';
+              let txt = o.value;
+              if (type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(txt)) txt = txt.split('-').reverse().join('/');
+              if (txt === '' && o.placeholder) { txt = o.placeholder; div.style.color = '#9CA3AF'; }
+              div.textContent = txt;
+              c.replaceWith(div);
+            }
+          }
+        });
+
+        clone.querySelectorAll('[data-day]').forEach((b) => b.classList.remove('ring-aguamarina-oscuro'));
+        clone.querySelectorAll('.empty-row-export').forEach((r) => r.remove());
+        clone.querySelectorAll('.divide-y').forEach((cont) => {
+          if (cont.children.length === 0) cont.innerHTML = '<p class="text-sm text-arena-texto text-center py-3">Sin registros este mes.</p>';
+        });
+        return clone;
+      }
+
+      // ¿La imagen salió en blanco o vacía? (pasa a veces en navegadores con soporte parcial)
+      function looksBlank(canvas) {
+        if (!canvas || !canvas.width || !canvas.height) return true;
+        const s = document.createElement('canvas');
+        s.width = 64;
+        s.height = Math.max(1, Math.round(64 * canvas.height / canvas.width));
+        const g = s.getContext('2d');
+        g.drawImage(canvas, 0, 0, s.width, s.height);
+        const px = g.getImageData(0, 0, s.width, s.height).data;
+        let painted = 0, different = 0;
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] < 200) continue;
+          painted++;
+          if (Math.abs(px[i] - 249) > 10 || Math.abs(px[i + 1] - 246) > 10 || Math.abs(px[i + 2] - 240) > 10) different++;
+        }
+        const total = px.length / 4;
+        return painted < total * 0.5 || different < total * 0.02;
+      }
+
+      async function renderWithBrowserEngine(clone) {
+        const frame = document.createElement('iframe');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.tabIndex = -1;
+        frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1280px;height:4000px;border:0;pointer-events:none';
+        document.body.appendChild(frame);
+        try {
+          const d = frame.contentDocument;
+          d.open();
+          d.write('<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"></head><body></body></html>');
+          d.close();
+          document.head.querySelectorAll('style, link[rel="stylesheet"]').forEach((n) => d.head.appendChild(n.cloneNode(true)));
+          d.body.className = document.body.className;
+          d.body.style.margin = '0';
+          const wrap = d.createElement('div');
+          wrap.className = 'exporting-mode';
+          wrap.style.cssText = 'width:1280px;box-sizing:border-box;padding:20px;background-color:' + EXPORT_BG;
+          wrap.appendChild(clone);
+          d.body.appendChild(wrap);
+          await new Promise((r) => setTimeout(r, 350)); // deja que se aplique el diseño
+          const opts = { pixelRatio: 2, backgroundColor: EXPORT_BG, skipFonts: true, cacheBust: false };
+          // Safari suele dejar en blanco el primer intento: se "calienta" con una pasada previa
+          if (/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent)) { try { await window.htmlToImage.toCanvas(wrap, opts); } catch (e) { /* se reintenta abajo */ } }
+          return await window.htmlToImage.toCanvas(wrap, opts);
+        } finally {
+          if (frame.parentNode) frame.parentNode.removeChild(frame);
+        }
+      }
+
+      async function renderWithHtml2canvas(clone) {
+        const wrapper = document.createElement('div');
+        Object.assign(wrapper.style, { position: 'fixed', left: '-10000px', top: '0', width: '1280px', backgroundColor: EXPORT_BG, padding: '20px' });
+        wrapper.className = 'exporting-mode';
+        wrapper.appendChild(clone);
+        document.body.appendChild(wrapper);
+        try {
+          return await html2canvas(wrapper, { scale: 2, useCORS: true, backgroundColor: EXPORT_BG, windowWidth: 1280 });
+        } finally {
+          if (wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+        }
+      }
+
       async function exportDashboard(format) {
         exportDropdown.classList.add('hidden');
         exportMenuBtn.setAttribute('aria-expanded', 'false');
-        if (typeof html2canvas === 'undefined') { showToast('No se pudo cargar el generador de imagen. Revisa tu conexión e intenta de nuevo.'); return; }
+        if (!window.htmlToImage && typeof html2canvas === 'undefined') { showToast('No se pudo cargar el generador de imagen. Revisa tu conexión e intenta de nuevo.'); return; }
         showToast(`Generando ${format.toUpperCase()}...`, { duration: 6000 });
 
-        const originalRoot = $('dashboardRoot');
-        let wrapper = null;
         try {
-          wrapper = document.createElement('div');
-          Object.assign(wrapper.style, { position: 'fixed', left: '-10000px', top: '0', width: '1280px', backgroundColor: '#F9F6F0', padding: '20px' });
-          wrapper.className = 'exporting-mode';
-          const clone = originalRoot.cloneNode(true);
-          clone.removeAttribute('id');
-          clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); // evita ids duplicados
-
-          const origFields = originalRoot.querySelectorAll('input, select, textarea');
-          const cloneFields = clone.querySelectorAll('input, select, textarea');
-          origFields.forEach((o, i) => {
-            const c = cloneFields[i];
-            if (!c) return;
-            if (o.tagName === 'SELECT') {
-              const div = document.createElement('div');
-              div.className = c.className + ' flex items-center';
-              div.textContent = o.options[o.selectedIndex] ? o.options[o.selectedIndex].text : '';
-              c.replaceWith(div);
-            } else if (o.tagName === 'TEXTAREA') {
-              const div = document.createElement('div');
-              div.className = c.className.replace('resize-none', '').replace('overflow-hidden', '');
-              div.style.whiteSpace = 'pre-wrap';
-              div.textContent = o.value;
-              c.replaceWith(div);
-            } else {
-              c.setAttribute('value', o.value);
-              c.value = o.value;
+          let canvas = null;
+          if (window.htmlToImage) {
+            try {
+              canvas = await renderWithBrowserEngine(buildExportClone());
+              if (looksBlank(canvas)) { console.warn('La captura salió en blanco; se usa el método alternativo'); canvas = null; }
+            } catch (err) {
+              console.warn('El motor del navegador no pudo generar la captura; se usa el método alternativo', err);
+              canvas = null;
             }
-          });
-
-          clone.querySelectorAll('[data-day]').forEach((b) => b.classList.remove('ring-aguamarina-oscuro'));
-          // Filas vacías: se resuelven por clase, no por id
-          clone.querySelectorAll('.empty-row-export').forEach((r) => r.remove());
-          clone.querySelectorAll('.divide-y').forEach((cont) => {
-            if (cont.children.length === 0) cont.innerHTML = '<p class="text-sm text-arena-texto text-center py-3">Sin registros este mes.</p>';
-          });
-
-          wrapper.appendChild(clone);
-          document.body.appendChild(wrapper);
-
-          const canvas = await html2canvas(wrapper, { scale: 2, useCORS: true, backgroundColor: '#F9F6F0', windowWidth: 1280 });
+          }
+          if (!canvas) {
+            if (typeof html2canvas === 'undefined') throw new Error('Sin generador de imagen disponible');
+            canvas = await renderWithHtml2canvas(buildExportClone());
+          }
           const base = `Finanzas_Mi_Casita_Tortuga_${MONTH_NAMES[currentMonth]}_${currentYear}`;
 
           if (format === 'png') {
@@ -2422,7 +2509,7 @@
           } else {
             const lib = window.jspdf;
             if (!lib || !lib.jsPDF) { showToast('No se pudo cargar el generador PDF.'); return; }
-            const imgData = canvas.toDataURL('image/jpeg', 0.9); // JPEG: el PNG daba PDFs de decenas de MB
+            const imgData = canvas.toDataURL('image/jpeg', 0.95); // JPEG: el PNG daba PDFs de decenas de MB
             const pdfWidth = 210;
             const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
             const pdf = new lib.jsPDF({ orientation: pdfHeight > pdfWidth ? 'portrait' : 'landscape', unit: 'mm', format: [pdfWidth, Math.max(297, pdfHeight + 10)], compress: true });
@@ -2433,8 +2520,6 @@
         } catch (err) {
           console.error('Error exportando:', err);
           showToast('Ocurrió un error al exportar. Intenta nuevamente.');
-        } finally {
-          if (wrapper && wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
         }
       }
 
