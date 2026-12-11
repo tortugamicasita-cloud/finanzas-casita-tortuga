@@ -1,0 +1,2865 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finanzas Mi Casita Tortuga</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Librerías para exportación a PNG y PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <!-- Configuración personalizada de paleta Turquesa Agua Marina & Arena + tipografía San Francisco (sistema) -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"SF Pro Display"', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', '"SF Pro Display"', '"Segoe UI"', 'Roboto', '"Helvetica Neue"', 'Arial', 'sans-serif'],
+          },
+          colors: {
+            aguamarina: {
+              oscuro: '#1C7C74',
+              principal: '#2B9E94',
+              medio: '#4CB7AC',
+              claro: '#8CD7CE',
+              suave: '#D4F2EE',
+              muysuave: '#EDF9F7',
+            },
+            arena: {
+              fondo: '#F9F6F0',
+              tarjeta: '#FFFEFC',
+              suave: '#F3EADF',
+              medio: '#E5D3B3',
+              borde: '#DFD2BE',
+              texto: '#736553',
+              oscuro: '#3E352B',
+            }
+          },
+          boxShadow: {
+            editorial: '0 6px 22px -6px rgba(28, 124, 116, 0.10), 0 2px 6px -2px rgba(62, 53, 43, 0.05)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base tipográfica: San Francisco (sistema Apple) con respaldo Segoe UI / Roboto; ligera */
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      background-color: #F9F6F0;
+      color: #3E352B;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Pesos ligeros: lo que era negrita (700) ahora es semibold (600) */
+    body .font-bold { font-weight: 600; }
+    h1, h2, h3, h4 { letter-spacing: -0.015em; }
+    h1 { letter-spacing: -0.025em; }
+
+    /* Números alineados para tablas y montos */
+    .num-tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Evitar zoom automático en iOS al tocar campos en móvil */
+    @media (max-width: 639px) {
+      input, select, textarea {
+        font-size: 16px !important;
+      }
+    }
+
+    /* Estilo limpio para inputs numéricos sin flechas molestas */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Desplegables: flecha propia con aire a la derecha (la nativa quedaba pegada al borde y al texto) */
+    select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23736553' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1rem 1rem;
+      padding-right: 2.5rem !important;
+      text-overflow: ellipsis;
+    }
+    select.text-white {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23FFFFFF' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 7.5l5 5 5-5'/%3E%3C/svg%3E");
+    }
+    select.sel-sm {
+      background-position: right 0.45rem center;
+      background-size: 0.9rem 0.9rem;
+      padding-right: 1.65rem !important;
+    }
+
+    /* Listado de reservas: columnas que se adaptan al ancho real del recuadro */
+    .res-list { container-type: inline-size; }
+    .res-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem 0.75rem; align-items: center; }
+    .res-head { display: none; }
+    .res-amt { text-align: left; }
+    .res-act { display: flex; align-items: center; justify-content: flex-end; gap: 0.25rem; }
+    @container (min-width: 500px) {
+      .res-grid { grid-template-columns: minmax(0, 1fr) 6.9rem 14.5rem; gap: 0.3rem 0.75rem; }
+      .res-name  { grid-column: 1; grid-row: 1 / span 2; }
+      .res-dates { grid-column: 2; grid-row: 1 / span 2; }
+      .res-amt   { grid-column: 3; grid-row: 1; text-align: right; }
+      .res-act   { grid-column: 3; grid-row: 2; }
+      .res-lbl   { display: none; }
+      .res-head  { display: grid; }
+      .res-head .res-name, .res-head .res-dates, .res-head .res-amt { grid-row: 1; }
+      .res-head .res-h4 { display: none; }
+    }
+    @container (min-width: 600px) {
+      .res-grid { grid-template-columns: minmax(0, 1fr) 11.8rem 14.5rem; }
+    }
+    @container (min-width: 800px) {
+      .res-grid { grid-template-columns: minmax(0, 1fr) 11.8rem 14.5rem 10.6rem; }
+      .res-name, .res-dates { grid-row: 1; }
+      .res-act  { grid-column: 4; grid-row: 1; }
+      .res-head .res-h4 { display: block; }
+    }
+
+    /* Transiciones suaves para controles interactivos */
+    .soft-input {
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .soft-input:focus {
+      outline: none;
+      border-color: #2B9E94;
+      box-shadow: 0 0 0 3px rgba(43, 158, 148, 0.16);
+      background-color: #FFFFFF;
+    }
+
+    /* Ocultar elementos durante exportación PDF/PNG */
+    .exporting-mode .no-export {
+      display: none !important;
+    }
+
+    /* Estilos específicos al imprimir directamente */
+    @media print {
+      .no-export {
+        display: none !important;
+      }
+      body {
+        background-color: #FFFFFF !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-arena-fondo text-arena-oscuro pb-10">
+
+  <!-- Contenedor principal exportable -->
+  <div id="dashboardRoot" class="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 pt-4 sm:pt-6 space-y-5">
+
+    <!-- ==================== ENCABEZADO SÓLIDO AGUA MARINA ==================== -->
+    <header class="bg-aguamarina-principal text-white rounded-3xl shadow-editorial p-4 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+
+        <!-- Título principal sin dibujo ni degradé -->
+        <div class="text-center lg:text-left">
+          <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-tight leading-tight text-white">
+            Finanzas Mi Casita Tortuga
+          </h1>
+          <p class="text-sm sm:text-base text-white mt-1">
+            Control financiero mensual, reservas de cabañas y calendario en tiempo real
+          </p>
+          <p id="syncPill" role="status" aria-live="polite" class="no-export hidden mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/30 text-white text-xs font-semibold">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-[#BFF0E8]"></span>
+            <span id="syncText">Sincronizado</span>
+          </p>
+        </div>
+
+        <!-- Controles: Mes, Año, Moneda segmentada y Acciones -->
+        <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center lg:justify-end gap-2.5 sm:gap-3">
+
+          <!-- Mes y Año destacados -->
+          <div class="flex items-center gap-1.5 sm:gap-2 bg-white/15 backdrop-blur-sm rounded-2xl p-1.5 border border-white/25">
+            <button type="button" id="prevMonthBtn" aria-label="Mes anterior" class="shrink-0 min-h-[44px] w-10 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-2xl leading-none cursor-pointer">‹</button>
+            <label for="monthSelect" class="sr-only">Mes</label>
+            <select
+              id="monthSelect"
+              aria-label="Seleccionar mes"
+              class="flex-1 sm:flex-none min-h-[44px] bg-white text-aguamarina-oscuro font-bold rounded-xl px-3 py-2 text-sm sm:text-base cursor-pointer focus:outline-none focus:ring-2 focus:ring-aguamarina-claro"
+            >
+              <option value="0">Enero</option>
+              <option value="1">Febrero</option>
+              <option value="2">Marzo</option>
+              <option value="3">Abril</option>
+              <option value="4">Mayo</option>
+              <option value="5">Junio</option>
+              <option value="6">Julio</option>
+              <option value="7">Agosto</option>
+              <option value="8">Septiembre</option>
+              <option value="9">Octubre</option>
+              <option value="10">Noviembre</option>
+              <option value="11">Diciembre</option>
+            </select>
+
+            <label for="yearInput" class="sr-only">Año</label>
+            <input
+              id="yearInput"
+              type="number"
+              min="2020"
+              max="2099"
+              aria-label="Año"
+              class="w-24 min-h-[44px] bg-white text-aguamarina-oscuro font-bold text-center rounded-xl px-2.5 py-2 text-sm sm:text-base num-tabular focus:outline-none focus:ring-2 focus:ring-aguamarina-claro"
+            />
+            <button type="button" id="nextMonthBtn" aria-label="Mes siguiente" class="shrink-0 min-h-[44px] w-10 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold text-2xl leading-none cursor-pointer">›</button>
+          </div>
+
+          <!-- Botones de acción (ocultos al exportar) -->
+          <div class="no-export flex items-center gap-2">
+            <button
+              id="clearBtn"
+              type="button"
+              class="flex-1 sm:flex-none min-h-[44px] px-3.5 py-2 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-sm font-bold transition-colors cursor-pointer"
+            >
+              Limpiar campos
+            </button>
+
+            <!-- Dropdown de Exportación PDF / PNG -->
+            <div class="relative flex-1 sm:flex-none">
+              <button
+                id="exportMenuBtn"
+                type="button"
+                aria-haspopup="true"
+                aria-expanded="false"
+                class="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-2xl bg-arena-suave hover:bg-white text-aguamarina-oscuro text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <span>Descargar PDF / PNG</span>
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              <div
+                id="exportDropdown"
+                class="hidden absolute right-0 mt-2 w-64 bg-white text-arena-oscuro rounded-2xl shadow-xl border border-arena-borde py-1.5 z-40"
+              >
+                <button
+                  id="exportPdfBtn"
+                  type="button"
+                  class="w-full text-left px-4 py-2.5 text-sm hover:bg-aguamarina-muysuave hover:text-aguamarina-oscuro flex items-center justify-between cursor-pointer"
+                >
+                  <span class="font-bold">Descargar PDF</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-aguamarina-suave text-aguamarina-oscuro font-bold">.pdf</span>
+                </button>
+                <button
+                  id="exportPngBtn"
+                  type="button"
+                  class="w-full text-left px-4 py-2.5 text-sm hover:bg-aguamarina-muysuave hover:text-aguamarina-oscuro flex items-center justify-between cursor-pointer"
+                >
+                  <span class="font-bold">Descargar Imagen</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-arena-suave text-arena-oscuro font-bold">.png</span>
+                </button>
+                <div class="my-1 border-t border-arena-borde/70"></div>
+                <button id="backupBtn" type="button" class="w-full text-left px-4 py-2.5 text-sm hover:bg-aguamarina-muysuave hover:text-aguamarina-oscuro flex items-center justify-between cursor-pointer">
+                  <span class="font-bold">Descargar respaldo</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-arena-suave text-arena-oscuro font-bold">.json</span>
+                </button>
+                <button id="importBtn" type="button" class="w-full text-left px-4 py-2.5 text-sm hover:bg-aguamarina-muysuave hover:text-aguamarina-oscuro flex items-center justify-between cursor-pointer">
+                  <span class="font-bold">Importar respaldo</span>
+                  <span class="text-xs px-2 py-0.5 rounded-full bg-arena-suave text-arena-oscuro font-bold">.json</span>
+                </button>
+                <input id="importFileInput" type="file" accept="application/json,.json" class="hidden" />
+                <div id="cloudMenu" class="hidden border-t border-arena-borde/70 mt-1.5 pt-1.5">
+                  <button id="uploadLocalBtn" type="button" class="hidden w-full text-left px-4 py-2.5 text-sm hover:bg-aguamarina-muysuave hover:text-aguamarina-oscuro cursor-pointer">
+                    <span class="font-bold">Subir datos de este navegador</span>
+                    <span class="block text-xs text-arena-texto">Una sola vez, a la nube compartida</span>
+                  </button>
+                  <p id="cloudUserEmail" class="px-4 pt-1 text-xs text-arena-texto truncate"></p>
+                  <button id="signOutBtn" type="button" class="w-full text-left px-4 py-2.5 text-sm hover:bg-aguamarina-muysuave hover:text-aguamarina-oscuro font-bold cursor-pointer">Cerrar sesión</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== DASHBOARD PRINCIPAL: DISTRIBUCIÓN FINANCIERA + CALENDARIO COMPACTO ==================== -->
+    <section class="bg-arena-tarjeta rounded-3xl border border-arena-borde/80 shadow-editorial overflow-hidden">
+      <!-- Encabezado de la tarjeta principal -->
+      <div class="bg-aguamarina-muysuave px-4 sm:px-6 py-3.5 border-b border-arena-borde/70 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-aguamarina-principal shrink-0"></span>
+          <h2 class="text-xl sm:text-2xl font-bold text-aguamarina-oscuro">
+            Distribución Financiera del Mes — <span id="summaryPeriodLabel">Diciembre 2026</span>
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <span id="balanceStatusBadge" class="px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-aguamarina-suave text-aguamarina-oscuro">
+            Equilibrado
+          </span>
+          <span class="no-export text-xs text-arena-texto hidden sm:inline">Actualización en tiempo real</span>
+        </div>
+      </div>
+
+      <!-- Cuerpo: Izquierda (Torta + Resumen Financiero) | Extremo Opuesto (Calendario Compacto) -->
+      <div class="p-3 sm:p-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+
+          <!-- LADO IZQUIERDO / CENTRO: Torta de Margen Financiero + Desglose -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+
+            <!-- Dona SVG pura (extremo izquierdo) -->
+            <div class="sm:col-span-4 lg:col-span-3 xl:col-span-4 flex items-center justify-center">
+              <svg id="donutSvgLabel" viewBox="0 0 180 180" class="w-40 h-40 lg:w-32 lg:h-32 xl:w-44 xl:h-44" role="img" aria-label="Gráfico circular de distribución financiera">
+                <!-- Pista base -->
+                <circle cx="90" cy="90" r="66" fill="none" stroke="#EFE6D8" stroke-width="22"></circle>
+                <!-- Segmentos dinámicos -->
+                <g id="donutSegments" transform="rotate(-90 90 90)"></g>
+                <!-- Texto central -->
+                <text x="90" y="81" text-anchor="middle" fill="#736553" font-size="10.5" font-weight="bold" letter-spacing="0.8">MARGEN NETO</text>
+                <text id="donutCenterPercent" x="90" y="106" text-anchor="middle" fill="#1C7C74" font-size="26" font-weight="bold">0%</text>
+              </svg>
+            </div>
+
+            <!-- Resumen numérico central -->
+            <div class="sm:col-span-8 lg:col-span-9 xl:col-span-8 space-y-2.5">
+              <!-- Barra destacada de Ingresos Totales -->
+              <div class="bg-aguamarina-muysuave border border-aguamarina-claro/80 rounded-2xl px-4 py-3 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold uppercase tracking-wider text-aguamarina-oscuro">Cobrado del Mes</p>
+                  <p id="incomeBreakdownText" class="text-xs sm:text-sm text-arena-texto mt-0.5 leading-snug">
+                    Galápagos: $0.00 • Carey: $0.00
+                  </p>
+                </div>
+                <p id="summaryIncomeTotal" class="text-2xl sm:text-3xl font-bold text-aguamarina-oscuro num-tabular shrink-0">
+                  $0.00
+                </p>
+              </div>
+
+              <!-- 4 Tarjetas de desglose + meta, sincronizadas con la torta -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+
+                <div class="rounded-2xl bg-aguamarina-muysuave/80 border border-aguamarina-claro/70 px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-3 h-3 rounded-full bg-aguamarina-oscuro shrink-0"></span>
+                    <p class="text-xs sm:text-sm font-bold text-aguamarina-oscuro leading-tight">Balance Neto</p>
+                  </div>
+                  <div class="mt-1 pl-[22px] flex items-center justify-between gap-2">
+                    <p id="legendBalanceAmount" class="text-base font-bold text-arena-oscuro num-tabular">$0.00</p>
+                    <span id="legendBalancePct" class="px-2 py-0.5 rounded-full bg-white text-xs font-bold text-aguamarina-oscuro border border-aguamarina-claro/60 num-tabular">0%</span>
+                  </div>
+                </div>
+
+
+                <div class="rounded-2xl bg-aguamarina-muysuave/60 border border-aguamarina-claro/60 px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-3 h-3 rounded-full bg-aguamarina-medio shrink-0"></span>
+                    <p class="text-xs sm:text-sm font-bold text-aguamarina-oscuro leading-tight">Inversión / Arreglos</p>
+                  </div>
+                  <div class="mt-1 pl-[22px] flex items-center justify-between gap-2">
+                    <p id="legendInvestAmount" class="text-base font-bold text-arena-oscuro num-tabular">$0.00</p>
+                    <span id="legendInvestPct" class="px-2 py-0.5 rounded-full bg-white text-xs font-bold text-aguamarina-oscuro border border-aguamarina-claro/60 num-tabular">0%</span>
+                  </div>
+                </div>
+
+
+                <div class="rounded-2xl bg-arena-suave/70 border border-arena-borde px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-3 h-3 rounded-full bg-[#C7B293] shrink-0"></span>
+                    <p class="text-xs sm:text-sm font-bold text-arena-oscuro leading-tight">Gastos Fijos</p>
+                  </div>
+                  <div class="mt-1 pl-[22px] flex items-center justify-between gap-2">
+                    <p id="legendFixedAmount" class="text-base font-bold text-arena-oscuro num-tabular">$0.00</p>
+                    <span id="legendFixedPct" class="px-2 py-0.5 rounded-full bg-white text-xs font-bold text-arena-oscuro border border-arena-borde num-tabular">0%</span>
+                  </div>
+                </div>
+
+
+                <div class="rounded-2xl bg-arena-suave/50 border border-arena-borde px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-3 h-3 rounded-full bg-[#A68B67] shrink-0"></span>
+                    <p class="text-xs sm:text-sm font-bold text-arena-oscuro leading-tight">Gastos Variables</p>
+                  </div>
+                  <div class="mt-1 pl-[22px] flex items-center justify-between gap-2">
+                    <p id="legendVariableAmount" class="text-base font-bold text-arena-oscuro num-tabular">$0.00</p>
+                    <span id="legendVariablePct" class="px-2 py-0.5 rounded-full bg-white text-xs font-bold text-arena-oscuro border border-arena-borde num-tabular">0%</span>
+                  </div>
+                </div>
+
+                <!-- Meta de reservas (KPI) -->
+                <div class="sm:col-span-2 rounded-2xl bg-white border border-aguamarina-claro px-3.5 py-2.5">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-3 h-3 rounded-full bg-aguamarina-principal shrink-0"></span>
+                    <p class="text-xs sm:text-sm font-bold text-aguamarina-oscuro leading-tight">Meta de reservas</p>
+                  </div>
+                  <div class="mt-1 pl-[22px] flex items-center justify-between gap-2">
+                    <p class="text-base font-bold text-arena-oscuro num-tabular min-w-0"><span id="goalNights">0/20</span> noches <span id="goalMoney" class="font-normal text-arena-texto text-xs sm:text-sm">• $0.00 de $1,500.00</span></p>
+                    <span id="goalPct" class="px-2 py-0.5 rounded-full bg-white text-xs font-bold text-aguamarina-oscuro border border-aguamarina-claro/60 num-tabular shrink-0">0%</span>
+                  </div>
+                  <div class="mt-2 h-2 rounded-full bg-arena-suave overflow-hidden" role="progressbar" aria-label="Avance de la meta de reservas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="goalBarTrack">
+                    <div id="goalBar" class="h-full rounded-full bg-aguamarina-oscuro" style="width:0%;transition:width .4s ease"></div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- EXTREMO OPUESTO: CALENDARIO COMPACTO (VISTA RÁPIDA EN PC Y LEGIBLE EN MÓVIL 6.3") -->
+          <div class="lg:col-span-5 pt-4 border-t border-arena-borde/80 lg:pt-0 lg:border-t-0 lg:border-l lg:pl-5 flex flex-col justify-center">
+            <div class="w-full max-w-[390px] mx-auto lg:ml-auto lg:mr-0">
+              <!-- Encabezado compacto del Calendario con leyenda -->
+              <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+                <h3 class="text-base font-bold text-aguamarina-oscuro leading-tight">
+                  Calendario — <span id="calendarPeriodLabel">Diciembre 2026</span>
+                </h3>
+
+                <!-- Leyenda compacta: Turquesa oscuro = Galápagos, Beige = Carey -->
+                <div class="flex items-center gap-1.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-aguamarina-oscuro text-white">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aguamarina-claro"></span>
+                    Galápagos
+                    <span id="calGalapagosDays" class="num-tabular opacity-90">(0d)</span>
+                  </span>
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#E5D3B3] text-arena-oscuro border border-[#C9B598]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#AD926E]"></span>
+                    Carey
+                    <span id="calCareyDays" class="num-tabular opacity-85">(0d)</span>
+                  </span>
+                </div>
+              </div>
+
+              <!-- Días de la semana (Lunes a Domingo) -->
+              <div class="grid grid-cols-7 gap-1 mb-1 text-center">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-arena-texto py-0.5">Lun</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-arena-texto py-0.5">Mar</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-arena-texto py-0.5">Mié</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-arena-texto py-0.5">Jue</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-arena-texto py-0.5">Vie</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-aguamarina-oscuro py-0.5">Sáb</div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-aguamarina-oscuro py-0.5">Dom</div>
+              </div>
+
+              <!-- Cuadrícula mensual generada dinámicamente -->
+              <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+              <div id="calendarDetail" class="no-export mt-2 hidden"></div>
+
+              <p class="no-export mt-1.5 text-[11px] text-arena-texto text-center">Toca un día para ver el detalle o crear una reserva • Hoy en <strong>turquesa claro</strong> • ↦ entra · ↤ sale · borde rojo = solape</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CUERPO PRINCIPAL DE TABLAS (2 COLUMNAS EN PC) ==================== -->
+    <main class="grid grid-cols-1 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] gap-5 items-start">
+
+      <!-- ==================== COLUMNA IZQUIERDA: GASTOS + INVERSIÓN + RECORDATORIOS ==================== -->
+      <div class="order-2 lg:order-1 space-y-5">
+
+        <!-- 1. GASTOS FIJOS (DINÁMICA) -->
+        <section class="bg-arena-tarjeta rounded-3xl border border-arena-borde/80 shadow-editorial overflow-hidden">
+          <div class="bg-arena-suave/70 px-4 sm:px-5 py-3.5 border-b border-arena-borde/70 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-arena-oscuro flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#C7B293]"></span>
+                Gastos Fijos
+              </h2>
+              <p class="text-xs text-arena-texto mt-0.5">Servicios base y costos mensuales recurrentes</p>
+            </div>
+            <span id="fixedCountBadge" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-white text-arena-oscuro border border-arena-borde">
+              1 fila
+            </span>
+          </div>
+
+          <div class="p-4 sm:p-5">
+            <div class="grid grid-cols-12 gap-2 text-xs font-bold uppercase tracking-wider text-arena-texto pb-2 border-b border-arena-borde/70">
+              <div class="col-span-1 text-center">#</div>
+              <div class="col-span-7">Concepto</div>
+              <div class="col-span-4 text-right">Monto</div>
+            </div>
+
+            <div id="fixedRowsContainer" class="divide-y divide-arena-borde/40 mt-1"></div>
+            <div id="fixedActionContainer" class="no-export mt-3"></div>
+
+            <!-- Total Gastos Fijos -->
+            <div class="mt-4 bg-arena-suave/80 border border-arena-borde rounded-2xl px-4 py-3 flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-arena-oscuro">Total Gastos Fijos</span>
+              <span id="fixedTotalDisplay" class="text-xl font-bold text-arena-oscuro num-tabular">$250.00</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. GASTOS VARIABLES (DINÁMICA) -->
+        <section class="bg-arena-tarjeta rounded-3xl border border-arena-borde/80 shadow-editorial overflow-hidden">
+          <div class="bg-arena-suave/50 px-4 sm:px-5 py-3.5 border-b border-arena-borde/70 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-arena-oscuro flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#A68B67]"></span>
+                Gastos Variables
+              </h2>
+              <p class="text-xs text-arena-texto mt-0.5">Insumos, compras extras y gastos ocasionales</p>
+            </div>
+            <span id="variableCountBadge" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-white text-arena-oscuro border border-arena-borde">
+              1 fila
+            </span>
+          </div>
+
+          <div class="p-4 sm:p-5">
+            <div class="grid grid-cols-12 gap-2 text-xs font-bold uppercase tracking-wider text-arena-texto pb-2 border-b border-arena-borde/70">
+              <div class="col-span-1 text-center">#</div>
+              <div class="col-span-7">Concepto</div>
+              <div class="col-span-4 text-right">Monto</div>
+            </div>
+
+            <div id="variableRowsContainer" class="divide-y divide-arena-borde/40 mt-1"></div>
+            <div id="variableActionContainer" class="no-export mt-3"></div>
+
+            <!-- Total Gastos Variables -->
+            <div class="mt-4 bg-arena-suave/60 border border-arena-borde rounded-2xl px-4 py-3 flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-arena-oscuro">Total Gastos Variables</span>
+              <span id="variableTotalDisplay" class="text-xl font-bold text-arena-oscuro num-tabular">$0.00</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. INVERSIÓN / ARREGLOS DEL MES (DINÁMICA) -->
+        <section class="bg-arena-tarjeta rounded-3xl border border-arena-borde/80 shadow-editorial overflow-hidden">
+          <div class="bg-aguamarina-muysuave px-4 sm:px-5 py-3.5 border-b border-arena-borde/70 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-aguamarina-oscuro flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-aguamarina-medio"></span>
+                Inversión / Arreglos del Mes
+              </h2>
+              <p class="text-xs text-arena-texto mt-0.5">Mejoras, mobiliario y estructura de la casita</p>
+            </div>
+            <span id="investmentCountBadge" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-white text-aguamarina-oscuro border border-aguamarina-claro">
+              1 fila
+            </span>
+          </div>
+
+          <div class="p-4 sm:p-5">
+            <div class="grid grid-cols-12 gap-2 text-xs font-bold uppercase tracking-wider text-arena-texto pb-2 border-b border-arena-borde/70">
+              <div class="col-span-1 text-center">#</div>
+              <div class="col-span-7">Arreglo / Inversión</div>
+              <div class="col-span-4 text-right">Monto</div>
+            </div>
+
+            <div id="investmentRowsContainer" class="divide-y divide-arena-borde/40 mt-1"></div>
+            <div id="investmentActionContainer" class="no-export mt-3"></div>
+
+            <!-- Total Inversión Mensual -->
+            <div class="mt-4 bg-aguamarina-muysuave border border-aguamarina-claro rounded-2xl px-4 py-3 flex items-center justify-between">
+              <span class="text-xs sm:text-sm font-bold uppercase tracking-wider text-aguamarina-oscuro">Total Inversión Mensual</span>
+              <span id="investmentTotalDisplay" class="text-xl font-bold text-aguamarina-oscuro num-tabular">$0.00</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. RECORDATORIOS DE REPROGRAMACIONES (AUTOMÁTICO) -->
+        <section class="bg-arena-tarjeta rounded-3xl border border-arena-borde/80 shadow-editorial overflow-hidden">
+          <div class="bg-[#FDF4E7] px-4 sm:px-5 py-3.5 border-b border-[#E7D4B5] flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-[#8A5A19] flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#C98A2E]"></span>
+                Recordatorios de Reprogramaciones
+              </h2>
+              <p class="no-export text-xs text-arena-texto mt-0.5">Se actualiza automáticamente al marcar "Reprogramación"</p>
+            </div>
+            <span id="reprogramCountBadge" class="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-xs font-bold bg-white text-[#8A5A19] border border-[#E7D4B5]">
+              0 pendientes
+            </span>
+          </div>
+
+          <div id="reprogramRemindersContainer" class="p-4 sm:p-5 space-y-3"></div>
+        </section>
+
+      </div>
+
+      <!-- ==================== COLUMNA DERECHA: FORMULARIO ÚNICO + LISTADO DE RESERVAS ==================== -->
+      <div class="order-1 lg:order-2 space-y-5">
+
+        <!-- 1. FORMULARIO ÚNICO PARA REGISTRAR / EDITAR RESERVAS -->
+        <section id="reservationFormCard" class="bg-arena-tarjeta rounded-3xl border border-arena-borde/80 shadow-editorial overflow-hidden">
+          <div class="bg-aguamarina-muysuave px-4 sm:px-6 py-4 border-b border-arena-borde/70 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl sm:text-2xl font-bold text-aguamarina-oscuro flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-aguamarina-oscuro"></span>
+                Reservas de Cabañas
+              </h2>
+              <p class="no-export text-xs sm:text-sm text-arena-texto mt-0.5">Galápagos: <strong>60 USD/noche</strong> • Carey: <strong>90 USD/noche</strong> — Confirma el descuento de temporada baja (-20%) para calcular el total</p>
+            </div>
+
+            <span id="formModeBadge" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold bg-white text-aguamarina-oscuro border border-aguamarina-claro">
+              Nueva reserva
+            </span>
+          </div>
+
+          <div class="p-3 sm:p-5">
+            <!-- Formulario único de ingreso/edición -->
+            <div id="reservationFormContainer" class="no-export"></div>
+
+            <!-- Leyenda de totales: solo lo recibido (reserva) y lo que falta por cabaña -->
+            <div class="mt-4 pt-3 border-t border-arena-borde/70 text-xs sm:text-sm text-arena-texto space-y-1">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <p>Recibido — Galápagos: <strong id="resGalapagosTotal" class="text-aguamarina-oscuro num-tabular">$0.00</strong> <span class="text-arena-borde mx-1">•</span> Carey: <strong id="resCareyTotal" class="text-arena-oscuro num-tabular">$0.00</strong></p>
+                <p class="text-aguamarina-oscuro font-bold num-tabular">Total reservado: <span id="resGrandTotal">$0.00</span></p>
+              </div>
+              <p>Por cobrar — Galápagos: <strong id="resRemainingGalapagos" class="text-[#8A5A19] num-tabular">$0.00</strong> <span class="text-arena-borde mx-1">•</span> Carey: <strong id="resRemainingCarey" class="text-[#8A5A19] num-tabular">$0.00</strong></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. LISTADO DE RESERVAS DEL MES (ORDENADO POR FECHAS) -->
+        <section class="bg-arena-tarjeta rounded-3xl border border-arena-borde/80 shadow-editorial overflow-hidden">
+          <div class="bg-aguamarina-muysuave px-4 sm:px-6 py-3.5 border-b border-arena-borde/70 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-bold text-aguamarina-oscuro flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-aguamarina-principal"></span>
+                Listado de Reservas del Mes
+              </h2>
+              <p class="no-export text-xs text-arena-texto mt-0.5">Reservas con entrada este mes, en orden cronológico • Toca una fila para editar pagos o estado</p>
+            </div>
+
+            <span id="reservationsCountBadge" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold bg-white text-aguamarina-oscuro border border-aguamarina-claro">
+              0 reservas
+            </span>
+          </div>
+
+          <div class="res-list p-3 sm:p-5">
+            <!-- Cabecera de columnas (solo cuando el recuadro es lo bastante ancho) -->
+            <div class="res-grid res-head px-3 pb-2.5 border-b border-arena-borde/70 text-xs font-bold uppercase tracking-wider text-arena-texto">
+              <div class="res-name">Nombre</div>
+              <div class="res-dates">Fechas (Desde — Hasta)</div>
+              <div class="res-amt whitespace-nowrap">Abonado / Debe / Total</div>
+              <div class="res-h4"></div>
+            </div>
+            <!-- Contenedor del listado ordenado -->
+            <div id="reservationsListContainer" class="divide-y divide-arena-borde/50"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- ==================== PANTALLA DE ACCESO (modo nube) ==================== -->
+  <div id="authGate" class="hidden fixed inset-0 z-[60] bg-arena-fondo flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-arena-borde shadow-editorial p-6 sm:p-8 text-center space-y-5">
+      <div class="mx-auto w-14 h-14 rounded-2xl bg-aguamarina-principal flex items-center justify-center text-white text-2xl font-bold" aria-hidden="true">F</div>
+      <div>
+        <h2 class="text-2xl font-bold text-aguamarina-oscuro">Finanzas Mi Casita Tortuga</h2>
+        <p class="text-sm text-arena-texto mt-1">Acceso solo para el equipo de la posada</p>
+      </div>
+      <div id="authGateSpinner" class="hidden mx-auto w-8 h-8 rounded-full border-4 border-aguamarina-claro border-t-aguamarina-oscuro animate-spin" aria-hidden="true"></div>
+      <p id="authGateMsg" role="status" class="text-sm sm:text-base text-arena-oscuro leading-relaxed"></p>
+      <div class="flex flex-col gap-2.5">
+        <button id="authSignInBtn" type="button" class="hidden min-h-[48px] px-5 rounded-xl bg-aguamarina-oscuro hover:bg-aguamarina-principal text-white text-base font-bold shadow-sm cursor-pointer">Entrar con Google</button>
+        <button id="authSwitchBtn" type="button" class="hidden min-h-[48px] px-5 rounded-xl border border-arena-borde bg-white hover:bg-arena-suave text-aguamarina-oscuro text-base font-bold cursor-pointer">Usar otra cuenta</button>
+        <button id="authRetryBtn" type="button" class="hidden min-h-[48px] px-5 rounded-xl bg-aguamarina-oscuro hover:bg-aguamarina-principal text-white text-base font-bold cursor-pointer">Reintentar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE CONFIRMACIÓN PERSONALIZADO (SIN alert/confirm) ==================== -->
+  <div id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" class="hidden fixed inset-0 z-50 bg-arena-oscuro/45 flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-arena-borde space-y-4">
+      <h3 id="confirmTitle" class="text-2xl font-bold text-aguamarina-oscuro">¿Limpiar datos del mes?</h3>
+      <p id="confirmBody" class="text-sm sm:text-base text-arena-texto leading-relaxed">Se reiniciarán los registros de <strong id="modalPeriodText">este mes</strong>.</p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button
+          id="cancelClearBtn"
+          type="button"
+          class="min-h-[44px] px-4 py-2 rounded-xl border border-arena-borde text-arena-oscuro font-bold text-sm hover:bg-arena-suave transition-colors cursor-pointer"
+        >
+          Cancelar
+        </button>
+        <button
+          id="confirmClearBtn"
+          type="button"
+          class="min-h-[44px] px-5 py-2 rounded-xl bg-aguamarina-oscuro hover:bg-aguamarina-principal text-white font-bold text-sm transition-colors cursor-pointer"
+        >
+          Sí, limpiar mes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== NOTIFICACIÓN TOAST PERSONALIZADA ==================== -->
+  <div id="toastMessage" role="status" aria-live="polite" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-200 fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 bg-aguamarina-oscuro text-white pl-4 pr-3 py-3 rounded-2xl shadow-xl text-sm font-bold sm:max-w-sm flex items-center gap-3"><span id="toastText" class="flex-1"></span><button id="toastActionBtn" type="button" class="hidden shrink-0 min-h-[36px] px-3 rounded-xl bg-white/20 hover:bg-white/30 text-white text-sm font-bold cursor-pointer"></button></div>
+
+  <!-- ==================== LÓGICA JAVASCRIPT COMPLETA ==================== -->
+  <!-- ==================== CONFIGURACIÓN DE LA NUBE (Fase 2) ====================
+       Mientras valga null, la app guarda solo en este navegador (modo local).
+       Para activar la nube compartida, sustituye null por el objeto que da Firebase
+       (Configuración del proyecto → Tus apps → Configuración del SDK). Ejemplo:
+       window.CASITA_FIREBASE = { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." };
+       Estos valores no son secretos: la seguridad la dan las reglas de Firestore. -->
+  <script>window.CASITA_FIREBASE = {
+  apiKey: "AIzaSyCNvhj7mWGN1MZeT0G14wz5ORStAK3-dgs",
+  authDomain: "casita-tortuga-controlfinanzas.firebaseapp.com",
+  projectId: "casita-tortuga-controlfinanzas",
+  storageBucket: "casita-tortuga-controlfinanzas.firebasestorage.app",
+  messagingSenderId: "247789149085",
+  appId: "1:247789149085:web:5d22d11e4e3bd641326d74"
+};</script>
+
+    <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         FINANZAS MI CASITA TORTUGA — v9
+         Modelo: reservas globales (cada una pertenece al mes de su entrada),
+         gastos por mes, pagos con moneda + tasa del día. Base contable: USD.
+         La capa "Store" es la única que toca el almacenamiento: es el punto
+         donde se enchufará Firebase en la Fase 2.
+         ===================================================================== */
+
+      /* ================= CONSTANTES ================= */
+      const KEY_RES = 'casita_tortuga_v9_reservas';
+      const KEY_EXP = 'casita_tortuga_v9_gastos_';
+      const KEY_MIGRATED = 'casita_tortuga_v9_migrado';
+      const KEY_PREMIG = 'casita_tortuga_v9_respaldo_premigracion';
+      const KEY_PREIMPORT = 'casita_tortuga_v9_respaldo_preimportacion';
+      const KEY_CORRUPT = 'casita_tortuga_v9_reservas_corrupto';
+      const SESSION_DRAFT = 'casita_tortuga_v9_borrador';
+      const LEGACY_V8 = 'casita_tortuga_finanzas_v8_';
+      const LEGACY_V7 = 'casita_tortuga_finanzas_v7_';
+      const LEGACY_V6 = 'casita_tortuga_finanzas_v6_';
+
+      const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+      const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+      const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+
+      const DEFAULT_FIXED_CONCEPT =
+        'Gastos fijos base (Gas, mantenimiento de piscina, pago de Lila, agua, electricidad e internet)';
+
+      const CABIN_RATES = { galapagos: 60, carey: 90 };
+      const CABIN_LABEL = { galapagos: 'Galápagos', carey: 'Carey' };
+
+      const SIMPLE_PLACEHOLDERS = {
+        fixed: [DEFAULT_FIXED_CONCEPT, 'Mantenimiento adicional', 'Servicios complementarios', 'Otro gasto fijo'],
+        variable: ['Productos de limpieza y lavandería', 'Reposición de lencería o amenidades', 'Compra de insumos o jardinería', 'Otro gasto variable'],
+        investments: ['Pintura de fachada o terraza', 'Reparación de plomería o electricidad', 'Mobiliario o decoración', 'Mejora estructural de cabaña']
+      };
+
+      /* ================= ESTADO ================= */
+      const now = new Date();
+      let currentMonth = now.getMonth();
+      let currentYear = now.getFullYear();
+      let reservations = [];            // TODAS las reservas (cada una con su period)
+      let state = createDefaultExpenses(); // gastos del mes activo
+      let reservationDraft = createReservationRow();
+      let paymentDraft = createPaymentDraft();
+      let editingReservationId = null;
+      let selectedDay = null;
+      let conflictAckKey = '';
+      let toastTimer = null;
+      let toastAction = null;
+      let modalOnConfirm = null;
+      let modalReturnFocus = null;
+      let storageErrorShown = false;
+
+      /* ================= DOM ================= */
+      const $ = (id) => document.getElementById(id);
+      const monthSelect = $('monthSelect');
+      const yearInput = $('yearInput');
+      const prevMonthBtn = $('prevMonthBtn');
+      const nextMonthBtn = $('nextMonthBtn');
+      const clearBtn = $('clearBtn');
+      const confirmModal = $('confirmModal');
+      const confirmTitle = $('confirmTitle');
+      const confirmBody = $('confirmBody');
+      const cancelClearBtn = $('cancelClearBtn');
+      const confirmClearBtn = $('confirmClearBtn');
+      const exportMenuBtn = $('exportMenuBtn');
+      const exportDropdown = $('exportDropdown');
+      const exportPdfBtn = $('exportPdfBtn');
+      const exportPngBtn = $('exportPngBtn');
+      const backupBtn = $('backupBtn');
+      const importBtn = $('importBtn');
+      const importFileInput = $('importFileInput');
+      const toastEl = $('toastMessage');
+      const toastText = $('toastText');
+      const toastActionBtn = $('toastActionBtn');
+
+      /* ================= UTILIDADES ================= */
+      function rand5() { return Math.random().toString(36).slice(2, 7); }
+      function uid(prefix) { return prefix + '_' + Date.now() + '_' + rand5(); }
+
+      function parseNum(val) {
+        if (val === null || val === undefined || val === '') return 0;
+        const n = parseFloat(String(val).replace(',', '.'));
+        return Number.isFinite(n) ? n : 0;
+      }
+      function round2(n) { return Math.round((Number.isFinite(n) ? n : 0) * 100) / 100; }
+      function formatCalcNumber(num) {
+        if (!Number.isFinite(num)) return '';
+        const r = round2(num);
+        return Number.isInteger(r) ? String(r) : r.toFixed(2);
+      }
+      function fmtNum(n) {
+        return Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      function fmtUsd(n) {
+        const safe = Number.isFinite(n) ? n : 0;
+        return (safe < -0.004 ? '-' : '') + '$' + fmtNum(safe);
+      }
+      function fmtBs(n) { return 'Bs ' + fmtNum(Number.isFinite(n) ? n : 0); }
+      /* Formato compacto para "Monto Abonado": 100USD / 300USD */
+      function fmtCode(n) {
+        const r = round2(Math.max(0, Number.isFinite(n) ? n : 0));
+        return (Number.isInteger(r) ? String(r) : r.toFixed(2)) + 'USD';
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      function escapeAttr(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      function fixLilaSpelling(text) {
+        return typeof text === 'string' ? text.replace(/pago del ILA/gi, 'pago de Lila') : text;
+      }
+
+      function toIsoDateKey(d) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      function isoToday() { return toIsoDateKey(new Date()); }
+      function parseIso(s) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s || '')) return null;
+        const d = new Date(s + 'T00:00:00');
+        return isNaN(d.getTime()) ? null : d;
+      }
+      function addDaysIso(s, n) {
+        const d = parseIso(s);
+        d.setDate(d.getDate() + n);
+        return toIsoDateKey(d);
+      }
+      /* Diferencia en noches (puede ser <= 0). null si falta alguna fecha. */
+      function nightsBetween(a, b) {
+        const x = parseIso(a), y = parseIso(b);
+        if (!x || !y) return null;
+        return Math.round((y.getTime() - x.getTime()) / 86400000);
+      }
+      function formatShortDate(iso) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return 'Sin fecha';
+        const p = iso.split('-');
+        return `${p[2]}/${p[1]}/${p[0]}`;
+      }
+      function periodKey(y, m) { return `${y}-${String(m + 1).padStart(2, '0')}`; }
+      function currentPeriod() { return periodKey(currentYear, currentMonth); }
+      function periodLabel(p) {
+        const [y, m] = p.split('-');
+        return `${MONTH_NAMES[parseInt(m, 10) - 1]} ${y}`;
+      }
+      function getFirstName(guest, cabin) {
+        const clean = String(guest || '').trim();
+        return clean ? clean.split(/\s+/)[0] : CABIN_LABEL[cabin] || '';
+      }
+
+      /* ================= MODELO ================= */
+      function createSimpleRow(concept = '', amount = '') { return { concept, amount }; }
+
+      function createDefaultExpenses() {
+        return {
+          fixed: [createSimpleRow(DEFAULT_FIXED_CONCEPT, '250')],
+          variable: [createSimpleRow('', '')],
+          investments: [createSimpleRow('', '')]
+        };
+      }
+      function normalizeExpenses(p) {
+        const rows = (arr, fallback, fixLila) =>
+          Array.isArray(arr) && arr.length
+            ? arr.map((r) => createSimpleRow(fixLila ? fixLilaSpelling(r.concept || '') : (r.concept || ''), r.amount ?? ''))
+            : [fallback];
+        return {
+          fixed: rows(p && p.fixed, createSimpleRow(DEFAULT_FIXED_CONCEPT, '250'), true),
+          variable: rows(p && p.variable, createSimpleRow('', '')),
+          investments: rows(p && p.investments, createSimpleRow('', ''))
+        };
+      }
+
+      function createPaymentRow(o = {}) {
+        return {
+          id: o.id || uid('pay'),
+          date: o.date || '',
+          currency: o.currency === 'Bs' ? 'Bs' : 'USD',
+          amount: o.amount !== undefined && o.amount !== null ? String(o.amount) : '',
+          rate: o.rate !== undefined && o.rate !== null ? String(o.rate) : ''
+        };
+      }
+      function createPaymentDraft() {
+        return { date: isoToday(), currency: 'USD', amount: '', rate: '', auto: false };
+      }
+      /* Equivalente en USD de un pago (Bs / tasa). Sin tasa válida => 0. */
+      function paymentUsd(p) {
+        const a = parseNum(p.amount);
+        if (a <= 0) return 0;
+        if (p.currency === 'Bs') {
+          const r = parseNum(p.rate);
+          return r > 0 ? a / r : 0;
+        }
+        return a;
+      }
+
+      function createReservationRow(o = {}) {
+        let payments = [];
+        if (Array.isArray(o.payments)) {
+          payments = o.payments.map(createPaymentRow);
+        } else if (parseNum(o.deposit) > 0) { // migración desde v6-v8: "abono" único
+          payments = [createPaymentRow({ currency: 'USD', amount: o.deposit })];
+        }
+        return {
+          id: o.id || ('res_' + Date.now() + '_' + rand5()),
+          period: o.period || '',
+          cabin: o.cabin === 'carey' ? 'carey' : 'galapagos',
+          guest: o.guest || '',
+          checkIn: o.checkIn || '',
+          checkOut: o.checkOut || '',
+          nights: o.nights !== undefined && o.nights !== null ? String(o.nights) : '',
+          lowSeasonDiscount: o.lowSeasonDiscount === 'si' || o.lowSeasonDiscount === 'no' ? o.lowSeasonDiscount : '',
+          attendance: o.attendance === 'asistio' || o.attendance === 'reprogramacion' ? o.attendance : 'pendiente',
+          rescheduleNote: o.rescheduleNote || '',
+          total: o.total !== undefined && o.total !== null ? String(o.total) : '',
+          autoTotal: o.autoTotal || '',
+          payments,
+          updatedAt: o.updatedAt || ''
+        };
+      }
+      function cloneReservation(r) { return createReservationRow(JSON.parse(JSON.stringify(r))); }
+
+      function isReservationFilled(r) {
+        return ['guest', 'checkIn', 'checkOut', 'nights', 'total'].some((k) => String(r[k] || '').trim() !== '') || r.payments.length > 0;
+      }
+      function periodOf(r) {
+        return /^\d{4}-\d{2}/.test(r.checkIn || '') ? r.checkIn.slice(0, 7) : (r.period || '');
+      }
+      function paidUsd(r) { return round2(r.payments.reduce((s, p) => s + paymentUsd(p), 0)); }
+      function totalUsd(r) { return parseNum(r.total); }
+      function remainingUsd(r) { return Math.max(0, round2(totalUsd(r) - paidUsd(r))); }
+
+      function computeAutoTotal(row) {
+        const nights = parseNum(row.nights);
+        if (nights <= 0) return null;
+        if (row.lowSeasonDiscount !== 'no' && row.lowSeasonDiscount !== 'si') return null;
+        const rate = CABIN_RATES[row.cabin] || 60;
+        return round2(nights * rate * (row.lowSeasonDiscount === 'si' ? 0.8 : 1));
+      }
+      /* Recalcula el total SOLO si el usuario no lo ha tocado a mano. Nunca toca los pagos. */
+      function applyAutoTotal(row) {
+        const auto = computeAutoTotal(row);
+        if (auto === null) return;
+        const autoStr = formatCalcNumber(auto);
+        const totalIsAuto = row.total === '' || row.total === row.autoTotal;
+        row.autoTotal = autoStr;
+        if (totalIsAuto) row.total = autoStr;
+      }
+
+      /* Rango de noches ocupadas [entrada, salida). Sin salida válida: 1 noche. */
+      function nightRange(r) {
+        if (!parseIso(r.checkIn)) return null;
+        const n = nightsBetween(r.checkIn, r.checkOut);
+        return [r.checkIn, n !== null && n > 0 ? r.checkOut : addDaysIso(r.checkIn, 1)];
+      }
+      function findConflicts(row, ignoreId) {
+        if (row.attendance === 'reprogramacion') return [];
+        const a = nightRange(row);
+        if (!a) return [];
+        return reservations.filter((o) => {
+          if (o.id === ignoreId || o.cabin !== row.cabin || o.attendance === 'reprogramacion') return false;
+          const b = nightRange(o);
+          return b && a[0] < b[1] && b[0] < a[1];
+        });
+      }
+
+      /* ================= NUBE: configuración (Fase 2) =================
+         Sin configuración de Firebase la app trabaja en modo local (este navegador), igual que siempre. */
+      const FB_CONFIG = (window.CASITA_FIREBASE && window.CASITA_FIREBASE.projectId) ? window.CASITA_FIREBASE : null;
+      const TEST_TRANSPORT = window.CASITA_TEST_TRANSPORT || null; // gancho solo para pruebas automáticas
+      const CLOUD = !!(FB_CONFIG || TEST_TRANSPORT);
+      const FB_VERSION = '13.5.0';
+      const COL_RES = 'reservas', COL_EXP = 'gastos', COL_META = 'meta', COL_CFG = 'config';
+      const cloud = {
+        T: null, user: null, booted: false, session: 0,
+        rows: [], lastSent: new Map(), exp: {}, expPending: {}, expTimer: null,
+        pendingRes: false, pendingExp: false, online: navigator.onLine !== false, error: '', unsub: []
+      };
+      let allowMassDelete = false; // solo "Limpiar mes" (con su confirmación) puede borrar muchas reservas de golpe
+      const cloneJson = (o) => JSON.parse(JSON.stringify(o));
+      const resSig = (r) => JSON.stringify({ ...createReservationRow(r), updatedAt: '' });
+      const expSig = (e) => JSON.stringify(['fixed', 'variable', 'investments'].map((k) => ((e && e[k]) || []).map((r) => [String(r.concept || ''), String(r.amount ?? '')])));
+      const cloudWho = () => (cloud.user ? cloud.user.email : '');
+      const resDoc = (r) => ({ ...cloneJson(createReservationRow(r)), updatedBy: cloudWho() });
+      const expDoc = (e) => ({ ...cloneJson(normalizeExpenses(e)), updatedAt: new Date().toISOString(), updatedBy: cloudWho() });
+
+      /* ================= STORE (única capa que toca el almacenamiento) ================= */
+      function notifyStorageError() {
+        if (storageErrorShown) return;
+        storageErrorShown = true;
+        showToast('No se pudo guardar en este navegador (almacenamiento lleno o bloqueado). Descarga un respaldo ya.', { duration: 9000 });
+      }
+      /* Modo local: localStorage */
+      const LocalStore = {
+        _set(key, value) {
+          try { localStorage.setItem(key, value); return true; }
+          catch (err) { console.error('Error guardando', key, err); notifyStorageError(); return false; }
+        },
+        loadReservations() {
+          let raw = null;
+          try { raw = localStorage.getItem(KEY_RES); } catch (e) { return null; }
+          if (raw === null) return null;
+          try {
+            const arr = JSON.parse(raw);
+            if (!Array.isArray(arr)) throw new Error('formato');
+            return arr.map(createReservationRow);
+          } catch (err) {
+            console.error('Reservas ilegibles; se conserva copia en', KEY_CORRUPT, err);
+            try { localStorage.setItem(KEY_CORRUPT, raw); } catch (e) { /* nada */ }
+            showToast('Las reservas guardadas estaban dañadas. Se conservó una copia aparte.', { duration: 9000 });
+            return [];
+          }
+        },
+        saveReservations(list) { return LocalStore._set(KEY_RES, JSON.stringify(list)); },
+        loadExpenses(y, m) {
+          try {
+            const raw = localStorage.getItem(KEY_EXP + periodKey(y, m).replace('-', '_'));
+            if (raw) return normalizeExpenses(JSON.parse(raw));
+          } catch (err) { console.error('Gastos ilegibles', err); }
+          return createDefaultExpenses();
+        },
+        saveExpenses(y, m, exp) { return LocalStore._set(KEY_EXP + periodKey(y, m).replace('-', '_'), JSON.stringify(exp)); },
+        allExpenses() {
+          const out = {};
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(KEY_EXP)) {
+              try { out[k.slice(KEY_EXP.length)] = JSON.parse(localStorage.getItem(k)); } catch (e) { /* omitir */ }
+            }
+          }
+          return out;
+        },
+        replaceAll(resList, expObj) {
+          Object.keys(LocalStore.allExpenses()).forEach((ym) => localStorage.removeItem(KEY_EXP + ym));
+          LocalStore.saveReservations(resList);
+          Object.keys(expObj).forEach((ym) => LocalStore._set(KEY_EXP + ym, JSON.stringify(expObj[ym])));
+          return true;
+        }
+      };
+
+      /* Modo nube: memoria + Firestore (las lecturas siguen siendo síncronas; las escrituras salen en segundo plano) */
+      const CloudStore = {
+        loadReservations() { return cloud.rows.map((r) => createReservationRow(cloneJson(r))); },
+        saveReservations(list) { return cloudPushReservations(list); },
+        loadExpenses(y, m) {
+          const d = cloud.exp[periodKey(y, m).replace('-', '_')];
+          return d ? normalizeExpenses(d) : createDefaultExpenses();
+        },
+        saveExpenses(y, m, exp) { cloudScheduleExpenses(periodKey(y, m).replace('-', '_'), exp); return true; },
+        allExpenses() {
+          const out = {};
+          Object.keys(cloud.exp).forEach((ym) => { out[ym] = normalizeExpenses(cloud.exp[ym]); });
+          return out;
+        },
+        replaceAll(resList, expObj) {
+          const ops = [];
+          const keep = new Set(resList.map((r) => r.id));
+          Array.from(cloud.lastSent.keys()).forEach((id) => { if (!keep.has(id)) ops.push({ type: 'delete', col: COL_RES, id }); });
+          resList.forEach((r) => { ops.push({ type: 'set', col: COL_RES, id: r.id, data: resDoc(r) }); cloud.lastSent.set(r.id, resSig(r)); });
+          Object.keys(cloud.exp).forEach((ym) => { if (!(ym in expObj)) ops.push({ type: 'delete', col: COL_EXP, id: ym }); });
+          Object.keys(expObj).forEach((ym) => ops.push({ type: 'set', col: COL_EXP, id: ym, data: expDoc(expObj[ym]) }));
+          cloud.exp = {};
+          Object.keys(expObj).forEach((ym) => { cloud.exp[ym] = cloneJson(normalizeExpenses(expObj[ym])); });
+          cloud.expPending = {};
+          cloud.rows = resList;
+          cloud.T.commit(ops).catch(cloudWriteFailed);
+          return true;
+        }
+      };
+      const Store = CLOUD ? CloudStore : LocalStore;
+      function saveReservations() { return Store.saveReservations(reservations); }
+      function saveState() { return Store.saveExpenses(currentYear, currentMonth, state); }
+
+      /* ================= MIGRACIÓN v6/v7/v8 -> v9 ================= */
+      function migrateIfNeeded() {
+        let already = null;
+        try { already = localStorage.getItem(KEY_RES); } catch (e) { return null; }
+        if (already !== null) return null;
+
+        const legacy = {}; // 'YYYY_MM' -> { raw, ver }
+        const rawBackup = {};
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k) continue;
+            [[LEGACY_V8, 8], [LEGACY_V7, 7], [LEGACY_V6, 6]].forEach(([prefix, ver]) => {
+              if (k.startsWith(prefix)) {
+                const ym = k.slice(prefix.length); // YYYY_MM
+                if (/^\d{4}_\d{2}$/.test(ym)) {
+                  rawBackup[k] = localStorage.getItem(k);
+                  if (!legacy[ym] || legacy[ym].ver < ver) legacy[ym] = { raw: localStorage.getItem(k), ver };
+                }
+              }
+            });
+          }
+        } catch (e) { return null; }
+
+        const months = Object.keys(legacy);
+        if (months.length === 0) { LocalStore._set(KEY_RES, '[]'); return null; }
+
+        try { localStorage.setItem(KEY_PREMIG, JSON.stringify(rawBackup)); } catch (e) { /* si no cabe, seguimos: los v8 no se borran */ }
+
+        const migrated = [];
+        const seen = new Set();
+        let nonUsdMonths = 0;
+        const pushRes = (r, period) => {
+          const row = createReservationRow({ ...r, period });
+          if (!isReservationFilled(row)) return;
+          if (seen.has(row.id)) row.id = 'res_' + Date.now() + '_' + rand5();
+          seen.add(row.id);
+          row.period = periodOf(row) || period;
+          migrated.push(row);
+        };
+
+        months.forEach((ym) => {
+          let old;
+          try { old = JSON.parse(legacy[ym].raw); } catch (e) { return; }
+          const period = ym.replace('_', '-');
+          const ver = legacy[ym].ver;
+          let exp;
+          if (ver === 6) {
+            exp = normalizeExpenses({
+              fixed: [{ concept: fixLilaSpelling(old.fixedNote || DEFAULT_FIXED_CONCEPT), amount: old.fixedAmount !== undefined ? String(old.fixedAmount) : '250' }]
+            });
+          } else {
+            exp = normalizeExpenses(old);
+            if (Array.isArray(old.reservations)) {
+              old.reservations.forEach((r) => r && pushRes(r, period));
+            } else {
+              ['galapagos', 'carey'].forEach((cabin) => {
+                if (Array.isArray(old[cabin])) {
+                  old[cabin].forEach((r) => {
+                    if (r && (r.guest || r.amount || r.total || r.checkIn)) {
+                      pushRes({
+                        cabin, guest: r.guest, checkIn: r.checkIn, checkOut: r.checkOut, nights: r.nights,
+                        lowSeasonDiscount: r.discount20 ? 'si' : 'no', total: r.total ?? r.amount ?? '', deposit: r.deposit ?? ''
+                      }, period);
+                    }
+                  });
+                }
+              });
+            }
+          }
+          LocalStore._set(KEY_EXP + ym, JSON.stringify(exp));
+          const hadData = exp.fixed.concat(exp.variable, exp.investments).some((r) => parseNum(r.amount) > 0) || (old.reservations && old.reservations.length);
+          if (old.currency && old.currency !== '$' && hadData) nonUsdMonths++;
+        });
+
+        LocalStore._set(KEY_RES, JSON.stringify(migrated));
+        try { localStorage.setItem(KEY_MIGRATED, new Date().toISOString()); } catch (e) { /* nada */ }
+        return { reservations: migrated.length, months: months.length, nonUsdMonths };
+      }
+
+      /* ================= TOAST (con acción opcional) ================= */
+      function showToast(msg, opts = {}) {
+        if (!toastEl) return;
+        toastText.textContent = msg;
+        toastAction = opts.onAction || null;
+        if (opts.actionLabel && opts.onAction) {
+          toastActionBtn.textContent = opts.actionLabel;
+          toastActionBtn.classList.remove('hidden');
+          toastEl.classList.remove('pointer-events-none');
+          toastEl.classList.add('pointer-events-auto');
+        } else {
+          toastActionBtn.classList.add('hidden');
+          toastEl.classList.add('pointer-events-none');
+          toastEl.classList.remove('pointer-events-auto');
+        }
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(hideToast, opts.duration || (opts.onAction ? 9000 : 3200));
+      }
+      function hideToast() {
+        toastEl.classList.add('opacity-0', 'translate-y-2');
+        toastEl.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        toastEl.classList.add('pointer-events-none');
+        toastAction = null;
+      }
+      toastActionBtn.addEventListener('click', () => {
+        const fn = toastAction;
+        hideToast();
+        if (fn) fn();
+      });
+
+      /* ================= MODAL DE CONFIRMACIÓN GENÉRICO ================= */
+      function openConfirm({ title, bodyHtml, confirmLabel, onConfirm }) {
+        confirmTitle.textContent = title;
+        confirmBody.innerHTML = bodyHtml;
+        confirmClearBtn.textContent = confirmLabel || 'Confirmar';
+        modalOnConfirm = onConfirm;
+        modalReturnFocus = document.activeElement;
+        confirmModal.classList.remove('hidden');
+        cancelClearBtn.focus();
+      }
+      function closeConfirm() {
+        confirmModal.classList.add('hidden');
+        modalOnConfirm = null;
+        if (modalReturnFocus && modalReturnFocus.focus) modalReturnFocus.focus();
+        modalReturnFocus = null;
+      }
+      cancelClearBtn.addEventListener('click', closeConfirm);
+      confirmClearBtn.addEventListener('click', () => {
+        const fn = modalOnConfirm;
+        closeConfirm();
+        if (fn) fn();
+      });
+      confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirm(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!confirmModal.classList.contains('hidden')) closeConfirm();
+          if (!exportDropdown.classList.contains('hidden')) {
+            exportDropdown.classList.add('hidden');
+            exportMenuBtn.setAttribute('aria-expanded', 'false');
+            exportMenuBtn.focus();
+          }
+        }
+        if (e.key === 'Tab' && !confirmModal.classList.contains('hidden')) { // trampa de foco
+          const f = [cancelClearBtn, confirmClearBtn];
+          const idx = f.indexOf(document.activeElement);
+          if (e.shiftKey && idx <= 0) { e.preventDefault(); f[1].focus(); }
+          else if (!e.shiftKey && idx === 1) { e.preventDefault(); f[0].focus(); }
+        }
+      });
+
+      /* ================= BORRADOR (sobrevive a cambio de mes y a recargas de pestaña) ================= */
+      function persistDraft() {
+        try {
+          sessionStorage.setItem(SESSION_DRAFT, JSON.stringify({ draft: reservationDraft, payment: paymentDraft, editingId: editingReservationId }));
+        } catch (e) { /* nada */ }
+      }
+      function restoreDraft() {
+        try {
+          const raw = sessionStorage.getItem(SESSION_DRAFT);
+          if (!raw) return;
+          const p = JSON.parse(raw);
+          reservationDraft = createReservationRow(p.draft || {});
+          paymentDraft = { ...createPaymentDraft(), ...(p.payment || {}) };
+          editingReservationId = p.editingId && reservations.some((r) => r.id === p.editingId) ? p.editingId : null;
+        } catch (e) { /* nada */ }
+      }
+      function resetDraft() {
+        editingReservationId = null;
+        reservationDraft = createReservationRow();
+        paymentDraft = createPaymentDraft();
+        conflictAckKey = '';
+        persistDraft();
+      }
+
+      /* ================= MONEDA / BOTÓN AGREGAR FILA ================= */
+      function renderActionButton(containerId, canAdd, onAdd) {
+        const container = $(containerId);
+        if (!container) return;
+        if (canAdd) {
+          container.innerHTML = `
+            <button type="button" class="w-full min-h-[44px] py-2 px-4 rounded-2xl border-2 border-dashed border-aguamarina-medio/70 bg-aguamarina-muysuave/60 hover:bg-aguamarina-suave/70 text-aguamarina-oscuro font-bold text-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+              <span class="text-lg leading-none">+</span><span>Agregar nueva fila</span>
+            </button>`;
+          container.querySelector('button').addEventListener('click', onAdd);
+        } else {
+          container.innerHTML = '<p class="text-xs text-arena-texto text-center py-1">Completa la fila actual para habilitar el botón de agregar otra.</p>';
+        }
+      }
+      function isSimpleRowFilled(row) {
+        return String(row.concept || '').trim() !== '' || String(row.amount || '').trim() !== '';
+      }
+      function autosize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
+
+      /* ================= TABLAS SIMPLES (FIJOS, VARIABLES, INVERSIÓN) ================= */
+      function renderSimpleTable(key, rowsContainerId, actionContainerId, badgeId) {
+        const container = $(rowsContainerId);
+        const badge = $(badgeId);
+        if (!container) return;
+        const rows = state[key];
+        if (badge) badge.textContent = `${rows.length} ${rows.length === 1 ? 'fila' : 'filas'}`;
+        const placeholders = SIMPLE_PLACEHOLDERS[key] || ['Descripción'];
+        const canDelete = rows.length > 1;
+
+        container.innerHTML = rows.map((row, idx) => {
+          const ph = placeholders[idx] || placeholders[placeholders.length - 1];
+          const isEmpty = !isSimpleRowFilled(row);
+          return `
+            <div class="simple-row grid grid-cols-12 gap-2 items-start py-2 ${isEmpty ? 'empty-row-export' : ''}" data-index="${idx}">
+              <div class="col-span-1 text-center text-xs font-bold text-arena-texto pt-3">${idx + 1}</div>
+              <div class="${canDelete ? 'col-span-6' : 'col-span-7'}">
+                <textarea rows="1" data-field="concept" data-index="${idx}" aria-label="Concepto de la fila ${idx + 1}" placeholder="${escapeAttr(ph)}"
+                  class="soft-input w-full min-h-[42px] px-3 py-2 rounded-xl border border-arena-borde bg-arena-fondo/40 text-sm text-arena-oscuro resize-none overflow-hidden leading-snug">${escapeHtml(row.concept)}</textarea>
+              </div>
+              <div class="col-span-4 flex items-center gap-1">
+                <input type="number" step="0.01" min="0" inputmode="decimal" data-field="amount" data-index="${idx}" aria-label="Monto de la fila ${idx + 1}"
+                  value="${escapeAttr(row.amount)}" placeholder="0.00"
+                  class="soft-input w-full min-h-[42px] px-2.5 py-1.5 rounded-xl border border-arena-borde bg-arena-fondo/40 text-sm text-right font-bold text-arena-oscuro num-tabular" />
+              </div>
+              ${canDelete ? `
+                <div class="col-span-1 flex justify-center no-export">
+                  <button type="button" data-delete="${idx}" title="Eliminar fila" aria-label="Eliminar fila ${idx + 1}"
+                    class="w-9 h-[42px] rounded-lg text-arena-texto hover:text-red-700 hover:bg-red-50 font-bold text-base flex items-center justify-center transition-colors cursor-pointer">×</button>
+                </div>` : ''}
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('textarea').forEach(autosize);
+
+        const refreshAddButton = () => {
+          const last = state[key][state[key].length - 1];
+          renderActionButton(actionContainerId, Boolean(last && isSimpleRowFilled(last)), () => {
+            state[key].push(createSimpleRow('', ''));
+            saveState();
+            renderSimpleTable(key, rowsContainerId, actionContainerId, badgeId);
+            recalculateAll();
+            const ins = container.querySelectorAll('textarea[data-field="concept"]');
+            if (ins.length) ins[ins.length - 1].focus();
+          });
+        };
+
+        container.querySelectorAll('[data-field]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const idx = parseInt(e.target.dataset.index, 10);
+            const field = e.target.dataset.field;
+            if (!state[key][idx]) return;
+            if (field === 'amount' && parseNum(e.target.value) < 0) { e.target.value = ''; }
+            state[key][idx][field] = e.target.value;
+            if (e.target.tagName === 'TEXTAREA') autosize(e.target);
+            const rowEl = e.target.closest('.simple-row');
+            if (rowEl) rowEl.classList.toggle('empty-row-export', !isSimpleRowFilled(state[key][idx]));
+            saveState();
+            recalculateAll();
+            if (idx === state[key].length - 1) refreshAddButton();
+          });
+        });
+
+        container.querySelectorAll('button[data-delete]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            const idx = parseInt(e.currentTarget.dataset.delete, 10);
+            if (state[key].length <= 1) return;
+            const removed = state[key][idx];
+            state[key].splice(idx, 1);
+            saveState();
+            renderSimpleTable(key, rowsContainerId, actionContainerId, badgeId);
+            recalculateAll();
+            if (isSimpleRowFilled(removed)) {
+              showToast('Fila eliminada.', {
+                actionLabel: 'Deshacer',
+                onAction: () => {
+                  state[key].splice(idx, 0, removed);
+                  saveState();
+                  renderSimpleTable(key, rowsContainerId, actionContainerId, badgeId);
+                  recalculateAll();
+                }
+              });
+            }
+          });
+        });
+
+        refreshAddButton();
+      }
+
+      /* ================= FORMULARIO ÚNICO DE RESERVA ================= */
+      const LBL = 'block text-[11px] font-bold uppercase tracking-wider text-arena-texto mb-1';
+
+      function paymentLineHtml(p) {
+        const usd = paymentUsd(p);
+        const detail = p.currency === 'Bs'
+          ? `${fmtBs(parseNum(p.amount))} @ ${fmtNum(parseNum(p.rate))} = <strong>${fmtUsd(usd)}</strong>`
+          : `<strong>${fmtUsd(usd)}</strong>`;
+        return `
+          <li class="flex items-center justify-between gap-2 rounded-lg bg-white/80 border border-arena-borde/70 pl-2.5 pr-1 py-0.5">
+            <div class="min-w-0 text-xs text-arena-oscuro num-tabular">
+              <span class="font-bold text-arena-texto mr-1.5">${p.date ? formatShortDate(p.date) : 'Sin fecha'}</span>${detail}
+            </div>
+            <button type="button" data-remove-pay="${escapeAttr(p.id)}" aria-label="Quitar este pago" title="Quitar pago"
+              class="shrink-0 w-8 h-8 rounded-lg text-arena-texto hover:text-red-700 hover:bg-red-50 font-bold text-base flex items-center justify-center cursor-pointer">×</button>
+          </li>`;
+      }
+
+      function renderReservationForm() {
+        const container = $('reservationFormContainer');
+        const modeBadge = $('formModeBadge');
+        if (!container) return;
+        const activeId = document.activeElement && container.contains(document.activeElement) ? document.activeElement.id : '';
+
+        const row = reservationDraft;
+        const isEditing = Boolean(editingReservationId);
+        const isGal = row.cabin === 'galapagos';
+        const nightsVal = parseNum(row.nights);
+        const needsDiscountConfirm = (nightsVal > 0 || row.checkIn || row.checkOut) && row.lowSeasonDiscount === '';
+        const dateDiff = nightsBetween(row.checkIn, row.checkOut);
+        const dateError = dateDiff !== null && dateDiff <= 0;
+        const conflicts = findConflicts(row, editingReservationId);
+        const conflictKey = conflicts.map((c) => c.id).join(',') + '|' + row.cabin + row.checkIn + row.checkOut;
+        const ackedConflict = conflicts.length > 0 && conflictAckKey === conflictKey;
+        const total = parseNum(row.total);
+        const paid = paidUsd(row);
+        const remaining = Math.max(0, round2(total - paid));
+
+        // Prefill (sin registrar) del 50 % en USD si aún no hay pagos
+        if (row.payments.length === 0 && paymentDraft.amount === '' && paymentDraft.currency === 'USD' && total > 0) {
+          paymentDraft.amount = formatCalcNumber(total * 0.5);
+          paymentDraft.auto = true;
+        }
+
+        if (modeBadge) {
+          modeBadge.textContent = isEditing ? 'Editando reserva' : 'Nueva reserva';
+          modeBadge.className = isEditing
+            ? 'px-3 py-1 rounded-full text-xs font-bold bg-[#FDF4E7] text-[#8A5A19] border border-[#E7D4B5]'
+            : 'px-3 py-1 rounded-full text-xs font-bold bg-white text-aguamarina-oscuro border border-aguamarina-claro';
+        }
+
+        const cardBorder = isGal ? 'border-aguamarina-claro/90 bg-aguamarina-muysuave/30' : 'border-[#D9C2A3] bg-[#FBF6EC]/70';
+        const cabinPillClass = isGal ? 'bg-aguamarina-oscuro text-white border-aguamarina-oscuro' : 'bg-[#E5D3B3] text-arena-oscuro border-[#C9B598]';
+        const discountSelectClass = needsDiscountConfirm
+          ? 'border-[#C98A2E] bg-[#FDF4E7] text-[#8A5A19] ring-2 ring-[#E7D4B5]'
+          : row.lowSeasonDiscount === 'si'
+            ? 'border-aguamarina-principal bg-aguamarina-suave/70 text-aguamarina-oscuro font-bold'
+            : 'border-arena-borde bg-white text-arena-oscuro';
+        const attendanceClass = row.attendance === 'reprogramacion'
+          ? 'border-[#C98A2E] bg-[#FDF4E7] text-[#8A5A19] font-bold'
+          : row.attendance === 'asistio'
+            ? 'border-aguamarina-principal bg-aguamarina-suave/70 text-aguamarina-oscuro font-bold'
+            : 'border-arena-borde bg-white text-arena-oscuro';
+
+        const isBs = paymentDraft.currency === 'Bs';
+        const payEquivUsd = paymentUsd(paymentDraft);
+
+        container.innerHTML = `
+          <div class="rounded-2xl border ${cardBorder} p-3 sm:p-4 space-y-3">
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+              <div class="sm:col-span-4">
+                <label for="f-cabin" class="${LBL}">Cabaña</label>
+                <select id="f-cabin" data-draft-field="cabin" class="soft-input w-full min-h-[44px] px-3 py-1.5 rounded-xl border text-sm font-bold cursor-pointer ${cabinPillClass}">
+                  <option value="galapagos" ${isGal ? 'selected' : ''} class="bg-white text-arena-oscuro">Galápagos · 60/noche</option>
+                  <option value="carey" ${!isGal ? 'selected' : ''} class="bg-white text-arena-oscuro">Carey · 90/noche</option>
+                </select>
+              </div>
+              <div class="sm:col-span-4">
+                <label for="f-guest" class="${LBL}">Cliente / Huésped</label>
+                <input id="f-guest" type="text" data-draft-field="guest" value="${escapeAttr(row.guest)}" placeholder="Nombre del huésped"
+                  class="soft-input w-full min-h-[44px] px-3 py-1.5 rounded-xl border border-arena-borde bg-white text-sm text-arena-oscuro" />
+              </div>
+              <div class="sm:col-span-4">
+                <label for="f-attendance" class="${LBL}">Asistencia</label>
+                <select id="f-attendance" data-draft-field="attendance" class="soft-input w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border text-sm cursor-pointer ${attendanceClass}">
+                  <option value="pendiente" ${row.attendance === 'pendiente' ? 'selected' : ''}>Por confirmar</option>
+                  <option value="asistio" ${row.attendance === 'asistio' ? 'selected' : ''}>Asistió</option>
+                  <option value="reprogramacion" ${row.attendance === 'reprogramacion' ? 'selected' : ''}>Reprogramación</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
+              <div class="col-span-1 sm:col-span-3">
+                <label for="f-checkIn" class="${LBL}">Fecha Entrada</label>
+                <input id="f-checkIn" type="date" data-draft-field="checkIn" value="${escapeAttr(row.checkIn)}"
+                  class="soft-input w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border border-arena-borde bg-white text-sm text-arena-oscuro" />
+              </div>
+              <div class="col-span-1 sm:col-span-3">
+                <label for="f-checkOut" class="${LBL}">Fecha Salida</label>
+                <input id="f-checkOut" type="date" data-draft-field="checkOut" value="${escapeAttr(row.checkOut)}" ${row.checkIn ? `min="${escapeAttr(addDaysIso(row.checkIn, 1))}"` : ''}
+                  class="soft-input w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border ${dateError ? 'border-[#C0392B] bg-[#FDE8E8]' : 'border-arena-borde bg-white'} text-sm text-arena-oscuro" />
+              </div>
+              <div class="col-span-1 sm:col-span-2">
+                <label for="f-nights" class="${LBL}">Noches</label>
+                <input id="f-nights" type="number" min="0" step="1" inputmode="numeric" data-draft-field="nights" value="${escapeAttr(row.nights)}" placeholder="Auto"
+                  class="soft-input w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border border-arena-borde bg-white text-sm text-center font-bold text-aguamarina-oscuro num-tabular" />
+              </div>
+              <div class="col-span-1 sm:col-span-4">
+                <label for="f-lowSeasonDiscount" class="${LBL.replace('text-arena-texto', needsDiscountConfirm ? 'text-[#8A5A19]' : 'text-arena-texto')}">Desc. Temp. Baja (-20%)</label>
+                <select id="f-lowSeasonDiscount" data-draft-field="lowSeasonDiscount" class="soft-input w-full min-h-[44px] px-2 py-1.5 rounded-xl border text-sm cursor-pointer ${discountSelectClass}">
+                  <option value="" ${row.lowSeasonDiscount === '' ? 'selected' : ''}>Confirmar…</option>
+                  <option value="no" ${row.lowSeasonDiscount === 'no' ? 'selected' : ''}>No aplica</option>
+                  <option value="si" ${row.lowSeasonDiscount === 'si' ? 'selected' : ''}>Sí aplica (-20%)</option>
+                </select>
+              </div>
+            </div>
+
+            ${dateError ? `<div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C] font-bold">La fecha de salida debe ser posterior a la de entrada.</div>` : ''}
+            ${needsDiscountConfirm ? `<div class="rounded-xl bg-[#FDF4E7] border border-[#E7D4B5] px-3 py-2 text-xs text-[#8A5A19] font-bold">Confirma si aplica el descuento de temporada baja (-20%) para calcular el total.</div>` : ''}
+            ${conflicts.length ? `
+              <div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C]">
+                <strong>Solape en ${CABIN_LABEL[row.cabin]}:</strong>
+                ${conflicts.map((c) => `${escapeHtml(c.guest || 'Huésped sin nombre')} (${formatShortDate(c.checkIn)} — ${formatShortDate(c.checkOut)})`).join('; ')}.
+                ${ackedConflict ? 'Pulsa de nuevo para guardar de todos modos.' : 'La salida y la entrada el mismo día sí son válidas.'}
+              </div>` : ''}
+
+            <div class="grid grid-cols-3 gap-2.5 pt-1 border-t border-arena-borde/50">
+              <div>
+                <label for="f-total" class="${LBL}">Total (USD)</label>
+                <input id="f-total" type="number" step="0.01" min="0" inputmode="decimal" data-draft-field="total" value="${escapeAttr(row.total)}" placeholder="0.00"
+                  class="soft-input w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border border-arena-borde bg-white text-sm text-right font-bold text-aguamarina-oscuro num-tabular" />
+              </div>
+              <div>
+                <span class="${LBL}">Reserva</span>
+                <div id="draftPaidDisplay" class="min-h-[44px] px-2.5 py-2 rounded-xl border border-aguamarina-claro/70 bg-aguamarina-muysuave text-aguamarina-oscuro text-sm text-right font-bold num-tabular flex items-center justify-end">${fmtUsd(paid)}</div>
+              </div>
+              <div>
+                <span class="${LBL}">Por cobrar</span>
+                <div id="draftRemainingDisplay" class="min-h-[44px] px-2.5 py-2 rounded-xl border text-sm text-right font-bold num-tabular flex items-center justify-end ${remaining > 0 ? 'bg-[#FDF4E7] border-[#E7D4B5] text-[#8A5A19]' : 'bg-aguamarina-muysuave border-aguamarina-claro/70 text-aguamarina-oscuro'}">${fmtUsd(remaining)}</div>
+              </div>
+            </div>
+            <div id="draftHint" class="space-y-2"></div>
+
+            <!-- Pagos (compacto, dentro del mismo recuadro) -->
+            <div class="pt-2 border-t border-arena-borde/50 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-arena-texto">Pagos</span>
+                <span class="text-[11px] text-arena-texto">${row.payments.length ? `${row.payments.length} ${row.payments.length === 1 ? 'pago' : 'pagos'}` : 'Agrega el abono para que cuente como cobrado'}</span>
+              </div>
+              ${row.payments.length ? `<ul class="space-y-1">${row.payments.map(paymentLineHtml).join('')}</ul>` : ''}
+              <div class="flex flex-wrap items-end gap-2">
+                <div class="w-[8.8rem] shrink-0">
+                  <label for="p-date" class="block text-[10px] font-bold uppercase tracking-wider text-arena-texto mb-0.5">Fecha</label>
+                  <input id="p-date" type="date" data-pay-field="date" value="${escapeAttr(paymentDraft.date)}" class="soft-input w-full min-h-[40px] px-2 py-1 rounded-lg border border-arena-borde bg-white text-sm text-arena-oscuro" />
+                </div>
+                <div class="w-[5.4rem] shrink-0">
+                  <label for="p-currency" class="block text-[10px] font-bold uppercase tracking-wider text-arena-texto mb-0.5">Moneda</label>
+                  <select id="p-currency" data-pay-field="currency" class="soft-input sel-sm w-full min-h-[40px] px-2 py-1 rounded-lg border border-arena-borde bg-white text-sm text-arena-oscuro font-bold cursor-pointer">
+                    <option value="USD" ${!isBs ? 'selected' : ''}>USD</option>
+                    <option value="Bs" ${isBs ? 'selected' : ''}>Bs</option>
+                  </select>
+                </div>
+                <div class="flex-1 min-w-[5.5rem]">
+                  <label for="p-amount" class="block text-[10px] font-bold uppercase tracking-wider text-arena-texto mb-0.5">Monto</label>
+                  <input id="p-amount" type="number" step="0.01" min="0" inputmode="decimal" data-pay-field="amount" value="${escapeAttr(paymentDraft.amount)}" placeholder="0.00"
+                    class="soft-input w-full min-h-[40px] px-2 py-1 rounded-lg border border-arena-borde bg-white text-sm text-arena-oscuro text-right font-bold num-tabular" />
+                </div>
+                ${isBs ? `
+                <div class="w-[6.6rem] shrink-0">
+                  <label for="p-rate" class="block text-[10px] font-bold uppercase tracking-wider text-arena-texto mb-0.5">Tasa (Bs/USD)</label>
+                  <input id="p-rate" type="number" step="0.0001" min="0" inputmode="decimal" data-pay-field="rate" value="${escapeAttr(paymentDraft.rate)}" placeholder="40.00"
+                    class="soft-input w-full min-h-[40px] px-2 py-1 rounded-lg border border-arena-borde bg-white text-sm text-arena-oscuro text-right font-bold num-tabular" />
+                </div>` : ''}
+                <button type="button" id="addPaymentBtn" class="min-h-[40px] px-3 rounded-lg bg-aguamarina-medio hover:bg-aguamarina-principal text-white text-sm font-bold cursor-pointer">+ Agregar</button>
+              </div>
+              <div class="${isBs || (remaining > 0 && row.payments.length > 0) ? 'flex' : 'hidden'} flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <p id="payEquiv" class="text-xs text-arena-oscuro num-tabular min-h-[16px]">${isBs ? (payEquivUsd > 0 ? `Equivale a <strong>${fmtUsd(payEquivUsd)}</strong>` : '<span class="text-arena-texto">Indica monto y tasa para ver el equivalente en USD</span>') : ''}</p>
+                ${remaining > 0 && row.payments.length > 0 ? `<button type="button" id="payRemainingBtn" class="text-xs font-bold text-aguamarina-oscuro underline underline-offset-2 cursor-pointer py-1">Cobrar saldo (${fmtUsd(remaining)})</button>` : ''}
+              </div>
+            </div>
+
+            <div class="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
+              ${isEditing ? `<button type="button" id="cancelEditReservationBtn" class="min-h-[44px] px-4 py-2 rounded-xl border border-arena-borde bg-white hover:bg-arena-suave text-arena-oscuro text-sm font-bold transition-colors cursor-pointer">Cancelar edición</button>` : ''}
+              <button type="button" id="saveReservationBtn" class="min-h-[44px] px-5 py-2 rounded-xl ${conflicts.length ? 'bg-[#9B2C2C] hover:bg-[#7F2323]' : 'bg-aguamarina-oscuro hover:bg-aguamarina-principal'} text-white text-sm font-bold shadow-sm transition-colors cursor-pointer">
+                ${conflicts.length ? (isEditing ? 'Actualizar igualmente' : 'Guardar igualmente') : (isEditing ? 'Actualizar reserva' : 'Guardar reserva')}
+              </button>
+            </div>
+          </div>`;
+
+        renderDraftHint();
+        wireReservationForm(container);
+
+        if (activeId) {
+          const el = $(activeId);
+          if (el) el.focus({ preventScroll: true });
+        }
+      }
+
+      function renderDraftHint() {
+        const el = $('draftHint');
+        if (!el) return;
+        const row = reservationDraft;
+        const total = parseNum(row.total);
+        const paid = paidUsd(row);
+        const suggested = computeAutoTotal(row);
+        const parts = [];
+        if (suggested !== null && Math.abs(suggested - total) > 0.004) {
+          parts.push(`<div class="rounded-xl bg-aguamarina-muysuave border border-aguamarina-claro/70 px-3 py-2 text-xs text-aguamarina-oscuro flex flex-wrap items-center justify-between gap-2">
+            <span>Total calculado por noches: <strong>${fmtUsd(suggested)}</strong>${total > 0 ? ' (el total actual se editó a mano y no se sobrescribe)' : ''}</span>
+            <button type="button" data-use-suggested class="min-h-[36px] px-3 rounded-lg bg-white border border-aguamarina-claro font-bold cursor-pointer">Usar este total</button></div>`);
+        }
+        if (total > 0 && paid > total + 0.005) {
+          parts.push(`<div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C] font-bold">Los pagos (${fmtUsd(paid)}) superan el total (${fmtUsd(total)}). Revisa el monto o la tasa.</div>`);
+        }
+        el.innerHTML = parts.join('');
+        const btn = el.querySelector('[data-use-suggested]');
+        if (btn) {
+          btn.addEventListener('click', () => {
+            reservationDraft.total = formatCalcNumber(suggested);
+            reservationDraft.autoTotal = formatCalcNumber(suggested);
+            persistDraft();
+            renderReservationForm();
+          });
+        }
+      }
+
+      function updateDraftSummary() {
+        const row = reservationDraft;
+        const total = parseNum(row.total);
+        const paid = paidUsd(row);
+        const remaining = Math.max(0, round2(total - paid));
+        const paidEl = $('draftPaidDisplay');
+        const remEl = $('draftRemainingDisplay');
+        if (paidEl) paidEl.textContent = fmtUsd(paid);
+        if (remEl) {
+          remEl.textContent = fmtUsd(remaining);
+          remEl.className = `min-h-[44px] px-2.5 py-2 rounded-xl border text-sm text-right font-bold num-tabular flex items-center justify-end ${remaining > 0 ? 'bg-[#FDF4E7] border-[#E7D4B5] text-[#8A5A19]' : 'bg-aguamarina-muysuave border-aguamarina-claro/70 text-aguamarina-oscuro'}`;
+        }
+        renderDraftHint();
+      }
+
+      function updatePaymentEquiv() {
+        const el = $('payEquiv');
+        if (!el) return;
+        if (paymentDraft.currency !== 'Bs') { el.innerHTML = ''; return; }
+        const usd = paymentUsd(paymentDraft);
+        el.innerHTML = usd > 0
+          ? `Equivale a <strong>${fmtUsd(usd)}</strong>`
+          : '<span class="text-arena-texto">Indica monto y tasa para ver el equivalente en USD</span>';
+      }
+
+      function wireReservationForm(container) {
+        container.querySelectorAll('[data-draft-field]').forEach((el) => {
+          const eventType = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+          el.addEventListener(eventType, (e) => {
+            const field = e.target.dataset.draftField;
+            let value = e.target.value;
+            if ((field === 'total' || field === 'nights') && parseNum(value) < 0) { value = ''; e.target.value = ''; }
+            reservationDraft[field] = value;
+
+            if (field === 'checkIn' || field === 'checkOut') {
+              const diff = nightsBetween(reservationDraft.checkIn, reservationDraft.checkOut);
+              if (diff !== null) {
+                if (diff <= 0) showToast('La fecha de salida debe ser posterior a la de entrada.');
+                reservationDraft.nights = diff > 0 ? String(diff) : '';
+              }
+              applyAutoTotal(reservationDraft);
+              persistDraft();
+              renderReservationForm();
+              return;
+            }
+            if (field === 'cabin' || field === 'lowSeasonDiscount') {
+              applyAutoTotal(reservationDraft);
+              persistDraft();
+              renderReservationForm();
+              return;
+            }
+            if (field === 'attendance') { persistDraft(); renderReservationForm(); return; }
+
+            if (field === 'nights') {
+              applyAutoTotal(reservationDraft);
+              const totalIn = $('f-total');
+              if (totalIn) totalIn.value = reservationDraft.total;
+            }
+            if ((field === 'nights' || field === 'total') && paymentDraft.auto && reservationDraft.payments.length === 0) {
+              paymentDraft.amount = parseNum(reservationDraft.total) > 0 ? formatCalcNumber(parseNum(reservationDraft.total) * 0.5) : '';
+              const pa = $('p-amount');
+              if (pa) pa.value = paymentDraft.amount;
+              updatePaymentEquiv();
+            }
+            persistDraft();
+            if (field === 'nights' || field === 'total') updateDraftSummary();
+          });
+        });
+
+        container.querySelectorAll('[data-pay-field]').forEach((el) => {
+          const eventType = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+          el.addEventListener(eventType, (e) => {
+            const field = e.target.dataset.payField;
+            paymentDraft[field] = e.target.value;
+            if (field === 'amount') paymentDraft.auto = false;
+            persistDraft();
+            if (field === 'currency') {
+              paymentDraft.auto = false;
+              if (e.target.value === 'Bs') paymentDraft.amount = ''; // el 50 % prefijado estaba en USD
+              renderReservationForm();
+              return;
+            }
+            updatePaymentEquiv();
+          });
+        });
+
+        container.querySelectorAll('[data-remove-pay]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            reservationDraft.payments = reservationDraft.payments.filter((p) => p.id !== btn.dataset.removePay);
+            persistDraft();
+            renderReservationForm();
+          });
+        });
+
+        const addBtn = $('addPaymentBtn');
+        if (addBtn) addBtn.addEventListener('click', addPaymentFromDraft);
+
+        const payRem = $('payRemainingBtn');
+        if (payRem) {
+          payRem.addEventListener('click', () => {
+            paymentDraft = { ...createPaymentDraft(), amount: formatCalcNumber(remainingUsd(reservationDraft)) };
+            persistDraft();
+            renderReservationForm();
+            const pa = $('p-amount');
+            if (pa) { pa.focus(); pa.select(); }
+          });
+        }
+
+        const saveBtn = $('saveReservationBtn');
+        if (saveBtn) saveBtn.addEventListener('click', saveReservationDraft);
+
+        const cancelBtn = $('cancelEditReservationBtn');
+        if (cancelBtn) {
+          cancelBtn.addEventListener('click', () => {
+            resetDraft();
+            renderReservationForm();
+            renderReservationsList();
+          });
+        }
+      }
+
+      function addPaymentFromDraft() {
+        const amount = parseNum(paymentDraft.amount);
+        if (amount <= 0) { showToast('Indica el monto del pago.'); return; }
+        if (paymentDraft.currency === 'Bs' && parseNum(paymentDraft.rate) <= 0) {
+          showToast('Para pagos en Bs indica la tasa del día (Bs por USD).');
+          const r = $('p-rate'); if (r) r.focus();
+          return;
+        }
+        reservationDraft.payments.push(createPaymentRow({
+          date: paymentDraft.date || isoToday(),
+          currency: paymentDraft.currency,
+          amount: paymentDraft.amount,
+          rate: paymentDraft.currency === 'Bs' ? paymentDraft.rate : ''
+        }));
+        paymentDraft = { ...createPaymentDraft(), currency: paymentDraft.currency, rate: paymentDraft.currency === 'Bs' ? paymentDraft.rate : '' };
+        persistDraft();
+        renderReservationForm();
+        showToast('Pago agregado. Recuerda pulsar Guardar para conservarlo.');
+      }
+
+      /* ================= GUARDAR / EDITAR / BORRAR ================= */
+      function saveReservationDraft() {
+        const row = reservationDraft;
+        if (!isReservationFilled(row)) { showToast('Completa al menos el nombre, las fechas o el monto antes de guardar.'); return; }
+
+        const diff = nightsBetween(row.checkIn, row.checkOut);
+        if (diff !== null && diff <= 0) { showToast('La fecha de salida debe ser posterior a la de entrada.'); return; }
+        if (parseNum(row.nights) > 0 && row.lowSeasonDiscount === '' && parseNum(row.total) === 0) {
+          showToast('Confirma primero si aplica el descuento de temporada baja (-20%).');
+          return;
+        }
+        if (paymentDraft.amount !== '' && !paymentDraft.auto && parseNum(paymentDraft.amount) > 0) {
+          showToast('Tienes un pago escrito sin agregar. Pulsa «Agregar pago» o bórralo.');
+          const b = $('addPaymentBtn'); if (b) b.focus();
+          return;
+        }
+
+        const conflicts = findConflicts(row, editingReservationId);
+        if (conflicts.length) {
+          const key = conflicts.map((c) => c.id).join(',') + '|' + row.cabin + row.checkIn + row.checkOut;
+          if (conflictAckKey !== key) {
+            conflictAckKey = key;
+            renderReservationForm();
+            showToast('Hay un solape en esa cabaña. Pulsa de nuevo para guardar de todos modos.');
+            return;
+          }
+        }
+
+        const toSave = cloneReservation(row);
+        toSave.period = periodOf(toSave) || currentPeriod();
+        toSave.updatedAt = new Date().toISOString();
+        const wasEditing = Boolean(editingReservationId);
+
+        if (wasEditing) {
+          const idx = reservations.findIndex((r) => r.id === editingReservationId);
+          if (idx !== -1) { toSave.id = editingReservationId; reservations[idx] = toSave; }
+          else reservations.push(toSave);
+        } else {
+          toSave.id = 'res_' + Date.now() + '_' + rand5();
+          reservations.push(toSave);
+        }
+        saveReservations();
+
+        const pending = remainingUsd(toSave);
+        const targetPeriod = toSave.period;
+        resetDraft();
+        renderReservationForm();
+        renderReservationsList();
+        recalculateAll();
+
+        const msg = wasEditing ? 'Reserva actualizada.' : (parseNum(toSave.total) > 0 && toSave.payments.length === 0
+          ? `Reserva guardada sin pagos registrados (por cobrar ${fmtUsd(pending)}).`
+          : 'Reserva agregada.');
+        if (targetPeriod !== currentPeriod()) {
+          showToast(`${msg} Quedó en ${periodLabel(targetPeriod)}, el mes de su entrada.`, {
+            actionLabel: 'Ver mes',
+            onAction: () => { const [y, m] = targetPeriod.split('-'); goToPeriod(parseInt(y, 10), parseInt(m, 10) - 1); }
+          });
+        } else {
+          showToast(msg);
+        }
+      }
+
+      function startEditReservation(id, opts = {}) {
+        const target = reservations.find((r) => r.id === id);
+        if (!target) return;
+        const p = periodOf(target);
+        if (p && p !== currentPeriod()) {
+          const [y, m] = p.split('-');
+          goToPeriod(parseInt(y, 10), parseInt(m, 10) - 1);
+        }
+        editingReservationId = target.id;
+        reservationDraft = cloneReservation(target);
+        conflictAckKey = '';
+        paymentDraft = createPaymentDraft();
+        if (opts.pay) paymentDraft.amount = formatCalcNumber(remainingUsd(target));
+        persistDraft();
+        renderReservationForm();
+        renderReservationsList();
+        const card = $('reservationFormCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (opts.pay) { const pa = $('p-amount'); if (pa) { pa.focus({ preventScroll: true }); pa.select(); } }
+      }
+
+      function startNewReservation(cabin, isoDate) {
+        if (editingReservationId) resetDraft();
+        reservationDraft.cabin = cabin;
+        reservationDraft.checkIn = isoDate;
+        const diff = nightsBetween(reservationDraft.checkIn, reservationDraft.checkOut);
+        if (diff !== null && diff <= 0) { reservationDraft.checkOut = ''; reservationDraft.nights = ''; }
+        else if (diff !== null) reservationDraft.nights = String(diff);
+        applyAutoTotal(reservationDraft);
+        persistDraft();
+        renderReservationForm();
+        const card = $('reservationFormCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const g = $('f-guest'); if (g) g.focus({ preventScroll: true });
+      }
+
+      function deleteReservationById(id) {
+        const idx = reservations.findIndex((r) => r.id === id);
+        if (idx === -1) return;
+        const removed = reservations[idx];
+        reservations.splice(idx, 1);
+        if (editingReservationId === id) resetDraft();
+        saveReservations();
+        renderReservationForm();
+        renderReservationsList();
+        recalculateAll();
+        showToast(`Reserva de ${removed.guest || 'huésped sin nombre'} eliminada.`, {
+          actionLabel: 'Deshacer',
+          onAction: () => {
+            reservations.splice(Math.min(idx, reservations.length), 0, removed);
+            saveReservations();
+            renderReservationsList();
+            recalculateAll();
+            showToast('Reserva restaurada.');
+          }
+        });
+      }
+
+      /* ================= LISTADO DE RESERVAS (del mes activo) ================= */
+      function monthReservations() {
+        const p = currentPeriod();
+        return reservations.filter((r) => periodOf(r) === p);
+      }
+
+      function renderReservationsList() {
+        const container = $('reservationsListContainer');
+        const badge = $('reservationsCountBadge');
+        if (!container) return;
+
+        const sorted = [...monthReservations()].sort((a, b) => {
+          const da = a.checkIn || '9999-99-99', db = b.checkIn || '9999-99-99';
+          if (da !== db) return da.localeCompare(db);
+          return (a.checkOut || '9999-99-99').localeCompare(b.checkOut || '9999-99-99');
+        });
+        if (badge) badge.textContent = `${sorted.length} ${sorted.length === 1 ? 'reserva' : 'reservas'}`;
+
+        if (sorted.length === 0) {
+          container.innerHTML = '<p class="text-sm text-arena-texto text-center py-6">Aún no hay reservas con entrada este mes. Completa el formulario y presiona <strong>Guardar reserva</strong>, o toca un día del calendario.</p>';
+          return;
+        }
+
+        const today = isoToday();
+        container.innerHTML = sorted.map((row) => {
+          const isGal = row.cabin === 'galapagos';
+          const cabinBadgeClass = isGal ? 'bg-aguamarina-oscuro text-white' : 'bg-[#E5D3B3] text-arena-oscuro border border-[#C9B598]';
+          const pills = [];
+          if (row.attendance === 'asistio') pills.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-aguamarina-suave text-aguamarina-oscuro">Asistió</span>');
+          if (row.attendance === 'reprogramacion') pills.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4E7] text-[#8A5A19] border border-[#E7D4B5]">Reprogramación</span>');
+          if (row.attendance === 'pendiente' && row.checkOut && row.checkOut < today) pills.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4E7] text-[#8A5A19] border border-[#C98A2E]">¿Asistió? Confirmar</span>');
+
+          const dateRangeText = row.checkIn && row.checkOut ? `${formatShortDate(row.checkIn)} — ${formatShortDate(row.checkOut)}`
+            : row.checkIn ? `Desde ${formatShortDate(row.checkIn)}` : 'Fechas por definir';
+          const nightsVal = parseNum(row.nights);
+          const nightsText = nightsVal > 0 ? `${nightsVal} ${nightsVal === 1 ? 'noche' : 'noches'}` : '';
+
+          const total = totalUsd(row), paid = paidUsd(row), rem = remainingUsd(row);
+          const isPartial = total > 0 && paid < total - 0.004;
+          const isPaidFull = total > 0 && !isPartial;
+          let paymentHtml;
+          if (isPartial) {
+            paymentHtml = `<span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-xl bg-[#FDF4E7] border border-[#E7D4B5] text-[#8A5A19] text-sm font-bold num-tabular">${fmtCode(paid)} / ${fmtCode(rem)} / ${fmtCode(total)}</span>`;
+          } else if (isPaidFull) {
+            paymentHtml = `<div class="inline-flex flex-col items-start sm:items-end"><span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-xl bg-aguamarina-muysuave border border-aguamarina-claro text-aguamarina-oscuro text-sm font-bold num-tabular">${fmtCode(paid)}</span><span class="text-[11px] text-aguamarina-oscuro font-bold mt-0.5">Pagado completo</span></div>`;
+          } else {
+            paymentHtml = `<span class="text-sm font-bold text-arena-texto num-tabular">${fmtCode(paid)}</span>`;
+          }
+          const bsPays = row.payments.filter((p) => p.currency === 'Bs' && parseNum(p.amount) > 0);
+          const bsLine = bsPays.length
+            ? `<div class="mt-1 space-y-0.5">${bsPays.map((p) => `<p class="text-[11px] text-arena-texto num-tabular whitespace-nowrap">${fmtBs(parseNum(p.amount))} @ ${fmtNum(parseNum(p.rate))}</p>`).join('')}</div>` : '';
+          const datesHtml = row.checkIn && row.checkOut
+            ? `<span class="whitespace-nowrap">${formatShortDate(row.checkIn)} —</span> <span class="whitespace-nowrap">${formatShortDate(row.checkOut)}</span>`
+            : `<span class="whitespace-nowrap">${escapeHtml(dateRangeText)}</span>`;
+
+          const isEditingThis = editingReservationId === row.id;
+          return `
+            <div data-edit-res="${escapeAttr(row.id)}" role="button" tabindex="0" aria-label="Editar reserva de ${escapeAttr(row.guest || 'huésped sin nombre')}"
+              class="py-3 px-3 rounded-xl transition-colors cursor-pointer ${isEditingThis ? 'bg-[#FDF4E7]/80 ring-1 ring-[#E7D4B5]' : 'hover:bg-arena-fondo/70'}">
+              <div class="res-grid">
+                <div class="res-name min-w-0">
+                  <p class="text-base font-bold text-arena-oscuro truncate">${escapeHtml(row.guest || 'Huésped sin nombre')}</p>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cabinBadgeClass}">${CABIN_LABEL[row.cabin]}</span>
+                    ${pills.join('')}
+                  </div>
+                </div>
+                <div class="res-dates min-w-0">
+                  <p class="res-lbl text-[11px] uppercase tracking-wider font-bold text-arena-texto">Fechas</p>
+                  <p class="text-sm font-bold text-arena-oscuro num-tabular">${datesHtml}</p>
+                  ${nightsText ? `<p class="text-xs text-arena-texto">${nightsText}</p>` : ''}
+                </div>
+                <div class="res-amt">
+                  <p class="res-lbl text-[11px] uppercase tracking-wider font-bold text-arena-texto mb-0.5">Abonado / Debe / Total</p>
+                  ${paymentHtml}${bsLine}
+                </div>
+                <div class="res-act no-export">
+                  ${rem > 0 ? `<button type="button" data-pay-btn="${escapeAttr(row.id)}" title="Registrar pago del saldo" class="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg bg-aguamarina-medio hover:bg-aguamarina-principal text-white text-xs font-bold cursor-pointer">Cobrar</button>` : ''}
+                  <button type="button" data-edit-btn="${escapeAttr(row.id)}" title="Editar reserva" aria-label="Editar reserva" class="min-h-[44px] sm:min-h-[36px] px-3 rounded-lg border border-arena-borde bg-white hover:bg-aguamarina-muysuave text-aguamarina-oscuro text-xs font-bold cursor-pointer">Editar</button>
+                  <button type="button" data-delete-res="${escapeAttr(row.id)}" title="Eliminar reserva" aria-label="Eliminar reserva" class="w-11 h-11 sm:w-9 sm:h-9 rounded-lg text-arena-texto hover:text-red-700 hover:bg-red-50 font-bold text-lg flex items-center justify-center cursor-pointer">×</button>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+
+        container.querySelectorAll('[data-edit-res]').forEach((rowEl) => {
+          rowEl.addEventListener('click', (e) => {
+            if (e.target.closest('button')) return;
+            startEditReservation(rowEl.dataset.editRes);
+          });
+          rowEl.addEventListener('keydown', (e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target === rowEl) { e.preventDefault(); startEditReservation(rowEl.dataset.editRes); }
+          });
+        });
+        container.querySelectorAll('[data-edit-btn]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); startEditReservation(b.dataset.editBtn); }));
+        container.querySelectorAll('[data-pay-btn]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); startEditReservation(b.dataset.payBtn, { pay: true }); }));
+        container.querySelectorAll('[data-delete-res]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); deleteReservationById(b.dataset.deleteRes); }));
+      }
+
+      /* ================= RECORDATORIOS DE REPROGRAMACIONES ================= */
+      function renderReprogramReminders() {
+        const container = $('reprogramRemindersContainer');
+        const badge = $('reprogramCountBadge');
+        if (!container) return;
+        const list = monthReservations().filter((r) => r.attendance === 'reprogramacion');
+        if (badge) badge.textContent = `${list.length} ${list.length === 1 ? 'pendiente' : 'pendientes'}`;
+        if (list.length === 0) {
+          container.innerHTML = '<p class="text-sm text-arena-texto text-center py-3">No hay reprogramaciones pendientes este mes.</p>';
+          return;
+        }
+        container.innerHTML = list.map((row) => {
+          const isGal = row.cabin === 'galapagos';
+          const cabinBadgeClass = isGal ? 'bg-aguamarina-oscuro text-white' : 'bg-[#E5D3B3] text-arena-oscuro border border-[#C9B598]';
+          const dateText = row.checkIn && row.checkOut ? `${formatShortDate(row.checkIn)} — ${formatShortDate(row.checkOut)}` : row.checkIn ? `Desde ${formatShortDate(row.checkIn)}` : 'Sin fecha original';
+          return `
+            <div class="rounded-2xl border border-[#E7D4B5] bg-[#FDF4E7]/65 p-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="font-bold text-sm text-arena-oscuro truncate">${escapeHtml(row.guest || 'Huésped sin nombre')}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cabinBadgeClass}">${CABIN_LABEL[row.cabin]}</span>
+                </div>
+                <span class="text-xs font-bold text-[#8A5A19] num-tabular">${dateText}</span>
+              </div>
+              <p class="text-xs text-arena-texto num-tabular">Cobrado: <strong class="text-aguamarina-oscuro">${fmtUsd(paidUsd(row))}</strong> • Por cobrar: <strong class="text-[#8A5A19]">${fmtUsd(remainingUsd(row))}</strong> <span class="no-export">(no suma al mes hasta tener nueva fecha)</span></p>
+              <div>
+                <label for="rn-${escapeAttr(row.id)}" class="block text-[11px] font-bold uppercase tracking-wider text-[#8A5A19] mb-1">Nueva fecha tentativa / Nota</label>
+                <input id="rn-${escapeAttr(row.id)}" type="text" data-reprogram-note="${escapeAttr(row.id)}" value="${escapeAttr(row.rescheduleNote)}" placeholder="Ej. Reprogramar para próximo fin de semana..."
+                  class="soft-input w-full min-h-[44px] px-3 py-1.5 rounded-xl border border-[#E7D4B5] bg-white text-sm text-arena-oscuro" />
+              </div>
+            </div>`;
+        }).join('');
+        container.querySelectorAll('input[data-reprogram-note]').forEach((input) => {
+          input.addEventListener('input', (e) => {
+            const target = reservations.find((r) => r.id === e.target.dataset.reprogramNote);
+            if (!target) return;
+            target.rescheduleNote = e.target.value;
+            saveReservations();
+          });
+        });
+      }
+
+      /* ================= CALENDARIO (táctil; lee TODAS las reservas) ================= */
+      function buildOccupancy() {
+        const maps = { galapagos: new Map(), carey: new Map() };
+        reservations.forEach((r) => {
+          if (r.attendance === 'reprogramacion') return;
+          const start = parseIso(r.checkIn);
+          if (!start) return;
+          const end = parseIso(r.checkOut);
+          const hasRange = Boolean(end && end > start);
+          const last = hasRange ? end : start;
+          const cursor = new Date(start.getTime());
+          const firstName = getFirstName(r.guest, r.cabin);
+          const full = String(r.guest || '').trim() || `Cabaña ${CABIN_LABEL[r.cabin]}`;
+          let safety = 0;
+          while (cursor <= last && safety < 400) {
+            const key = toIsoDateKey(cursor);
+            const role = key === r.checkIn ? 'in' : (hasRange && key === r.checkOut ? 'out' : 'stay');
+            const map = maps[r.cabin];
+            if (!map.has(key)) map.set(key, []);
+            map.get(key).push({ id: r.id, firstName, full, role, occupiesNight: role !== 'out' });
+            cursor.setDate(cursor.getDate() + 1);
+            safety++;
+          }
+        });
+        return maps;
+      }
+
+      function pillText(list) {
+        const mixed = list.length > 1;
+        return list.map((x) => (mixed && x.role === 'out' ? '↤ ' : mixed && x.role === 'in' ? '↦ ' : '') + x.firstName).join(' ');
+      }
+
+      function renderCalendar() {
+        const grid = $('calendarGrid');
+        const periodLbl = $('calendarPeriodLabel');
+        if (!grid) return;
+        if (periodLbl) periodLbl.textContent = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+
+        const maps = buildOccupancy();
+        const prefix = currentPeriod() + '-';
+        const nightsCount = { galapagos: new Set(), carey: new Set() };
+        ['galapagos', 'carey'].forEach((cab) => {
+          maps[cab].forEach((list, key) => {
+            if (key.startsWith(prefix) && list.some((x) => x.occupiesNight)) nightsCount[cab].add(key);
+          });
+        });
+        const galEl = $('calGalapagosDays'), carEl = $('calCareyDays');
+        if (galEl) { galEl.textContent = `(${nightsCount.galapagos.size}n)`; galEl.title = 'Noches ocupadas este mes'; }
+        if (carEl) { carEl.textContent = `(${nightsCount.carey.size}n)`; carEl.title = 'Noches ocupadas este mes'; }
+
+        const firstDay = new Date(currentYear, currentMonth, 1);
+        const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+        const prevLast = new Date(currentYear, currentMonth, 0).getDate();
+        const startOffset = (firstDay.getDay() + 6) % 7;
+        const trailing = (7 - ((startOffset + daysInMonth) % 7)) % 7;
+        const todayKey = isoToday();
+
+        const cells = [];
+        for (let i = startOffset - 1; i >= 0; i--) cells.push({ d: new Date(currentYear, currentMonth - 1, prevLast - i), out: true });
+        for (let day = 1; day <= daysInMonth; day++) cells.push({ d: new Date(currentYear, currentMonth, day), out: false });
+        for (let day = 1; day <= trailing; day++) cells.push({ d: new Date(currentYear, currentMonth + 1, day), out: true });
+
+        grid.innerHTML = cells.map(({ d, out }) => {
+          const key = toIsoDateKey(d);
+          const gal = maps.galapagos.get(key) || [];
+          const car = maps.carey.get(key) || [];
+          const hasGal = gal.length > 0, hasCar = car.length > 0;
+          const isToday = key === todayKey;
+          const conflict = gal.filter((x) => x.occupiesNight).length > 1 || car.filter((x) => x.occupiesNight).length > 1;
+          const isSel = key === selectedDay;
+
+          let bg = out ? 'bg-arena-fondo/70 border-arena-borde/45' : 'bg-white border-arena-borde/75';
+          if (isToday) bg = 'bg-aguamarina-suave/70 border-aguamarina-claro ring-1 ring-aguamarina-claro';
+          else if (hasGal && !hasCar) bg = out ? 'bg-aguamarina-muysuave/60 border-aguamarina-claro/70' : 'bg-aguamarina-muysuave/80 border-aguamarina-claro/80';
+          else if (hasCar && !hasGal) bg = out ? 'bg-[#FBF6EC]/75 border-[#D9C2A3]/80' : 'bg-[#FBF6EC] border-[#D9C2A3]';
+          else if (hasGal && hasCar) bg = out ? 'bg-aguamarina-muysuave/40 border-aguamarina-medio/65' : 'bg-white border-aguamarina-medio/75';
+          if (conflict) bg += ' ring-2 ring-[#C0392B]';
+          if (isSel) bg += ' ring-2 ring-aguamarina-oscuro';
+
+          const dayBadge = isToday
+            ? 'inline-flex items-center justify-center w-5 h-5 rounded-full bg-aguamarina-claro text-aguamarina-oscuro text-[11px] font-bold leading-none'
+            : out ? 'text-[11px] font-bold text-arena-texto leading-none pl-0.5 pt-0.5 opacity-70' : 'text-[11px] font-bold text-arena-oscuro leading-none pl-0.5 pt-0.5';
+          const op = out ? 'opacity-85' : '';
+          let pills = '';
+          if (hasGal) pills += `<span class="block w-full px-1 py-[2px] rounded bg-aguamarina-oscuro text-white text-[10px] font-medium truncate leading-none tracking-tight ${op}">${escapeHtml(pillText(gal))}</span>`;
+          if (hasCar) pills += `<span class="block w-full px-1 py-[2px] rounded bg-[#E5D3B3] border border-[#C9B598] text-arena-oscuro text-[10px] font-medium truncate leading-none tracking-tight ${op}">${escapeHtml(pillText(car))}</span>`;
+
+          const label = `${d.getDate()} de ${MONTH_NAMES[d.getMonth()]}. ` +
+            (hasGal ? `Galápagos: ${gal.map((x) => x.full).join(', ')}. ` : 'Galápagos libre. ') +
+            (hasCar ? `Carey: ${car.map((x) => x.full).join(', ')}. ` : 'Carey libre. ') + (conflict ? 'Hay solape.' : '');
+
+          return `
+            <button type="button" data-day="${key}" aria-label="${escapeAttr(label)}" aria-pressed="${isSel}"
+              class="text-left min-h-[44px] sm:min-h-[40px] p-0.5 sm:p-1 rounded-lg border ${bg} flex flex-col justify-between gap-0.5 overflow-hidden min-w-0 cursor-pointer">
+              <span class="flex items-center justify-between"><span class="num-tabular ${dayBadge}">${d.getDate()}</span></span>
+              <span class="flex flex-col gap-[2px] min-w-0">${pills}</span>
+            </button>`;
+        }).join('');
+
+        grid.querySelectorAll('[data-day]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedDay = selectedDay === btn.dataset.day ? null : btn.dataset.day;
+            renderCalendar();
+          });
+        });
+        renderCalendarDetail(maps);
+      }
+
+      function renderCalendarDetail(maps) {
+        const panel = $('calendarDetail');
+        if (!panel) return;
+        if (!selectedDay) { panel.classList.add('hidden'); panel.innerHTML = ''; return; }
+        maps = maps || buildOccupancy();
+        const d = parseIso(selectedDay);
+        const title = `${DAY_NAMES[d.getDay()]} ${d.getDate()} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+        const roleText = { in: 'Entra', out: 'Sale', stay: 'Hospedado' };
+        const block = (cab) => {
+          const list = maps[cab].get(selectedDay) || [];
+          const items = list.length
+            ? list.map((x) => `
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm text-arena-oscuro min-w-0 truncate"><strong>${escapeHtml(x.full)}</strong> <span class="text-xs text-arena-texto">· ${roleText[x.role]}</span></span>
+                <button type="button" data-detail-edit="${escapeAttr(x.id)}" class="shrink-0 min-h-[36px] px-2.5 rounded-lg border border-arena-borde bg-white text-aguamarina-oscuro text-xs font-bold cursor-pointer">Editar</button>
+              </div>`).join('')
+            : '<p class="text-sm text-arena-texto">Libre</p>';
+          const isGal = cab === 'galapagos';
+          return `
+            <div class="rounded-xl border ${isGal ? 'border-aguamarina-claro/80 bg-aguamarina-muysuave/50' : 'border-[#D9C2A3] bg-[#FBF6EC]'} p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wider ${isGal ? 'text-aguamarina-oscuro' : 'text-arena-oscuro'}">${CABIN_LABEL[cab]}</span>
+                <button type="button" data-detail-new="${cab}" class="min-h-[36px] px-2.5 rounded-lg ${isGal ? 'bg-aguamarina-oscuro text-white' : 'bg-[#E5D3B3] text-arena-oscuro border border-[#C9B598]'} text-xs font-bold cursor-pointer">+ Reserva desde este día</button>
+              </div>
+              ${items}
+            </div>`;
+        };
+        panel.innerHTML = `
+          <div class="rounded-2xl border border-arena-borde bg-white p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h4 class="text-sm font-bold text-aguamarina-oscuro">${title}</h4>
+              <button type="button" id="calendarDetailClose" aria-label="Cerrar detalle del día" class="w-9 h-9 rounded-lg text-arena-texto hover:bg-arena-suave font-bold text-lg cursor-pointer">×</button>
+            </div>
+            ${block('galapagos')}${block('carey')}
+          </div>`;
+        panel.classList.remove('hidden');
+        $('calendarDetailClose').addEventListener('click', () => { selectedDay = null; renderCalendar(); });
+        panel.querySelectorAll('[data-detail-edit]').forEach((b) => b.addEventListener('click', () => startEditReservation(b.dataset.detailEdit)));
+        panel.querySelectorAll('[data-detail-new]').forEach((b) => b.addEventListener('click', () => startNewReservation(b.dataset.detailNew, selectedDay)));
+      }
+
+      /* ================= DONA SVG Y CÁLCULOS ================= */
+      function renderDonut(positiveBalance, investmentsTotal, fixedTotal, variableTotal, income, netBalance) {
+        const segmentsGroup = $('donutSegments');
+        const centerPercent = $('donutCenterPercent');
+        if (!segmentsGroup || !centerPercent) return;
+        const r = 66, C = 2 * Math.PI * r;
+        const values = [
+          { value: Math.max(0, positiveBalance), color: '#1C7C74' },
+          { value: Math.max(0, investmentsTotal), color: '#4CB7AC' },
+          { value: Math.max(0, fixedTotal), color: '#C7B293' },
+          { value: Math.max(0, variableTotal), color: '#A68B67' }
+        ];
+        const sum = values.reduce((a, v) => a + v.value, 0);
+        if (sum <= 0) segmentsGroup.innerHTML = '';
+        else {
+          let offset = 0;
+          segmentsGroup.innerHTML = values.filter((s) => s.value > 0).map((seg) => {
+            const dash = (seg.value / sum) * C;
+            const html = `<circle cx="90" cy="90" r="${r}" fill="none" stroke="${seg.color}" stroke-width="22" stroke-dasharray="${dash} ${C}" stroke-dashoffset="${-offset}"></circle>`;
+            offset += dash;
+            return html;
+          }).join('');
+        }
+        const pct = income > 0 ? Math.round((positiveBalance / income) * 100) : 0;
+        centerPercent.textContent = `${pct}%`;
+        const deficit = netBalance < -0.004;
+        centerPercent.setAttribute('fill', deficit ? '#9B2C2C' : (positiveBalance > 0 ? '#1C7C74' : '#736553'));
+        const svg = $('donutSvgLabel');
+        if (svg) svg.setAttribute('aria-label', `Margen neto ${pct}% del cobrado. Balance ${fmtUsd(netBalance)}, inversión ${fmtUsd(investmentsTotal)}, gastos fijos ${fmtUsd(fixedTotal)}, gastos variables ${fmtUsd(variableTotal)}.`);
+      }
+
+      /* Meta mensual: 20 noches (10 por cabaña) o su equivalente en dinero: 10×60 + 10×90 = 1500 USD */
+      const GOAL_NIGHTS = 20;
+      const GOAL_USD = 10 * CABIN_RATES.galapagos + 10 * CABIN_RATES.carey;
+      function renderGoal(nights, reservedUsd) {
+        const setTxt = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+        const pct = GOAL_USD > 0 ? Math.min(100, Math.round((reservedUsd / GOAL_USD) * 100)) : 0;
+        const reached = reservedUsd >= GOAL_USD - 0.004;
+        setTxt('goalNights', nights + '/' + GOAL_NIGHTS);
+        setTxt('goalMoney', '• ' + fmtUsd(reservedUsd) + ' de ' + fmtUsd(GOAL_USD) + (reached ? ' • ✓ Meta lograda' : ''));
+        setTxt('goalPct', pct + '%');
+        const bar = $('goalBar');
+        if (bar) bar.style.width = pct + '%';
+        const track = $('goalBarTrack');
+        if (track) track.setAttribute('aria-valuenow', String(pct));
+      }
+
+      function recalculateAll() {
+        const sum = (rows) => rows.reduce((s, r) => s + parseNum(r.amount), 0);
+        const fixedTotal = sum(state.fixed), variableTotal = sum(state.variable), investmentsTotal = sum(state.investments);
+
+        let cobradoGal = 0, cobradoCar = 0, reservadoGal = 0, reservadoCar = 0, porCobrar = 0, porCobrarGal = 0, porCobrarCar = 0, nochesReservadas = 0;
+        monthReservations().forEach((r) => {
+          const paid = paidUsd(r);
+          const isRe = r.attendance === 'reprogramacion';
+          if (r.cabin === 'galapagos') cobradoGal += paid; else cobradoCar += paid;
+          if (!isRe) {
+            if (r.cabin === 'galapagos') { reservadoGal += totalUsd(r); porCobrarGal += remainingUsd(r); }
+            else { reservadoCar += totalUsd(r); porCobrarCar += remainingUsd(r); }
+            porCobrar += remainingUsd(r);
+            const n = parseNum(r.nights) > 0 ? parseNum(r.nights) : Math.max(0, nightsBetween(r.checkIn, r.checkOut) || 0);
+            nochesReservadas += n;
+          }
+        });
+        const cobrado = round2(cobradoGal + cobradoCar);
+        const reservado = round2(reservadoGal + reservadoCar);
+        const outflows = fixedTotal + variableTotal + investmentsTotal;
+        const netBalance = round2(cobrado - outflows);
+        const positiveBalance = Math.max(0, netBalance);
+
+        const setTxt = (id, t) => { const el = $(id); if (el) el.textContent = t; };
+        setTxt('summaryPeriodLabel', `${MONTH_NAMES[currentMonth]} ${currentYear}`);
+        setTxt('fixedTotalDisplay', fmtUsd(fixedTotal));
+        setTxt('variableTotalDisplay', fmtUsd(variableTotal));
+        setTxt('investmentTotalDisplay', fmtUsd(investmentsTotal));
+
+        setTxt('resGalapagosTotal', fmtUsd(cobradoGal));
+        setTxt('resCareyTotal', fmtUsd(cobradoCar));
+        setTxt('resRemainingGalapagos', fmtUsd(porCobrarGal));
+        setTxt('resRemainingCarey', fmtUsd(porCobrarCar));
+        setTxt('resGrandTotal', fmtUsd(cobrado));
+        renderGoal(nochesReservadas, reservado);
+
+        setTxt('summaryIncomeTotal', fmtUsd(cobrado));
+        const bd = $('incomeBreakdownText');
+        if (bd) bd.innerHTML = `Galápagos: ${fmtUsd(cobradoGal)} • Carey: ${fmtUsd(cobradoCar)}<br><span class="font-bold text-[#8A5A19]">Por cobrar: ${fmtUsd(porCobrar)}</span>`;
+
+        const base = Math.max(cobrado, positiveBalance + investmentsTotal + fixedTotal + variableTotal);
+        const toPct = (v) => (base > 0 ? `${Math.round((Math.max(0, v) / base) * 100)}%` : '0%');
+        setTxt('legendBalanceAmount', fmtUsd(netBalance));
+        $('legendBalanceAmount').classList.toggle('text-[#9B2C2C]', netBalance < -0.004);
+        $('legendBalanceAmount').classList.toggle('text-arena-oscuro', netBalance >= -0.004);
+        setTxt('legendBalancePct', toPct(positiveBalance));
+        setTxt('legendInvestAmount', fmtUsd(investmentsTotal));
+        setTxt('legendInvestPct', toPct(investmentsTotal));
+        setTxt('legendFixedAmount', fmtUsd(fixedTotal));
+        setTxt('legendFixedPct', toPct(fixedTotal));
+        setTxt('legendVariableAmount', fmtUsd(variableTotal));
+        setTxt('legendVariablePct', toPct(variableTotal));
+
+        const badge = $('balanceStatusBadge');
+        if (badge) {
+          if (netBalance > 0) { badge.textContent = 'Balance Positivo'; badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-aguamarina-suave text-aguamarina-oscuro'; }
+          else if (netBalance < 0) { badge.textContent = 'Déficit'; badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-[#FDE8E8] text-[#9B2C2C]'; }
+          else { badge.textContent = 'Equilibrado'; badge.className = 'px-3 py-1 rounded-full text-xs sm:text-sm font-bold bg-arena-suave text-arena-oscuro'; }
+        }
+
+        renderDonut(positiveBalance, investmentsTotal, fixedTotal, variableTotal, cobrado, netBalance);
+        renderReprogramReminders();
+        renderCalendar();
+      }
+
+      /* ================= RENDER GENERAL Y PERIODO ================= */
+      function renderAll() {
+        renderSimpleTable('fixed', 'fixedRowsContainer', 'fixedActionContainer', 'fixedCountBadge');
+        renderSimpleTable('variable', 'variableRowsContainer', 'variableActionContainer', 'variableCountBadge');
+        renderSimpleTable('investments', 'investmentRowsContainer', 'investmentActionContainer', 'investmentCountBadge');
+        renderReservationForm();
+        renderReservationsList();
+        recalculateAll();
+      }
+
+      function goToPeriod(year, month) {
+        if (!Number.isFinite(year) || year < 2020 || year > 2099) { yearInput.value = String(currentYear); return; }
+        currentYear = year;
+        currentMonth = ((month % 12) + 12) % 12;
+        monthSelect.value = String(currentMonth);
+        yearInput.value = String(currentYear);
+        selectedDay = null;
+        state = Store.loadExpenses(currentYear, currentMonth);
+        renderAll();
+      }
+      function handlePeriodChange() {
+        const y = parseInt(yearInput.value, 10);
+        if (!Number.isFinite(y) || y < 2020 || y > 2099) {
+          yearInput.value = String(currentYear);
+          showToast('Año fuera de rango (2020–2099).');
+          monthSelect.value = String(currentMonth);
+          return;
+        }
+        goToPeriod(y, parseInt(monthSelect.value, 10) || 0);
+      }
+      function shiftMonth(delta) {
+        const d = new Date(currentYear, currentMonth + delta, 1);
+        goToPeriod(d.getFullYear(), d.getMonth());
+      }
+
+      /* ================= RESPALDO / IMPORTACIÓN ================= */
+      function collectBackup() {
+        const expenses = Store.allExpenses();
+        expenses[currentPeriod().replace('-', '_')] = state; // incluye lo último en pantalla
+        return { app: 'casita-tortuga', version: 9, exportedAt: new Date().toISOString(), reservations, expenses };
+      }
+      function downloadBackup() {
+        const data = JSON.stringify(collectBackup(), null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Respaldo_Casita_Tortuga_${isoToday()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        showToast('Respaldo descargado. Guárdalo en un lugar seguro.');
+      }
+      function handleImportFile(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          let data;
+          try { data = JSON.parse(String(reader.result)); } catch (e) { showToast('El archivo no es un JSON válido.'); return; }
+          if (!data || data.app !== 'casita-tortuga' || !Array.isArray(data.reservations) || typeof data.expenses !== 'object' || data.expenses === null) {
+            showToast('Este archivo no parece un respaldo de Casita Tortuga.');
+            return;
+          }
+          const nMonths = Object.keys(data.expenses).length;
+          openConfirm({
+            title: '¿Importar este respaldo?',
+            bodyHtml: `El respaldo trae <strong>${data.reservations.length} ${data.reservations.length === 1 ? 'reserva' : 'reservas'}</strong> y <strong>${nMonths} ${nMonths === 1 ? 'mes' : 'meses'} de gastos</strong>. ${CLOUD ? '<strong>Reemplazará los datos compartidos de todo el equipo.</strong> Antes se guarda una copia en este navegador.' : 'Reemplazará lo que hay ahora en este navegador. Antes se guarda una copia automática de lo actual.'}`,
+            confirmLabel: 'Sí, importar',
+            onConfirm: () => {
+              try {
+                localStorage.setItem(KEY_PREIMPORT, JSON.stringify(collectBackup()));
+              } catch (e) { /* si no cabe, seguimos */ }
+              reservations = data.reservations.map(createReservationRow).map((r) => { r.period = periodOf(r) || r.period; return r; });
+              const newExp = {};
+              Object.keys(data.expenses).forEach((ym) => {
+                if (/^\d{4}_\d{2}$/.test(ym)) newExp[ym] = normalizeExpenses(data.expenses[ym]);
+              });
+              Store.replaceAll(reservations, newExp);
+              resetDraft();
+              state = Store.loadExpenses(currentYear, currentMonth);
+              renderAll();
+              showToast('Respaldo importado.');
+            }
+          });
+        };
+        reader.readAsText(file);
+      }
+
+      /* ================= EXPORTACIÓN PDF / PNG ================= */
+      async function exportDashboard(format) {
+        exportDropdown.classList.add('hidden');
+        exportMenuBtn.setAttribute('aria-expanded', 'false');
+        if (typeof html2canvas === 'undefined') { showToast('No se pudo cargar el generador de imagen. Revisa tu conexión e intenta de nuevo.'); return; }
+        showToast(`Generando ${format.toUpperCase()}...`, { duration: 6000 });
+
+        const originalRoot = $('dashboardRoot');
+        let wrapper = null;
+        try {
+          wrapper = document.createElement('div');
+          Object.assign(wrapper.style, { position: 'fixed', left: '-10000px', top: '0', width: '1280px', backgroundColor: '#F9F6F0', padding: '20px' });
+          wrapper.className = 'exporting-mode';
+          const clone = originalRoot.cloneNode(true);
+          clone.removeAttribute('id');
+          clone.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); // evita ids duplicados
+
+          const origFields = originalRoot.querySelectorAll('input, select, textarea');
+          const cloneFields = clone.querySelectorAll('input, select, textarea');
+          origFields.forEach((o, i) => {
+            const c = cloneFields[i];
+            if (!c) return;
+            if (o.tagName === 'SELECT') {
+              const div = document.createElement('div');
+              div.className = c.className + ' flex items-center';
+              div.textContent = o.options[o.selectedIndex] ? o.options[o.selectedIndex].text : '';
+              c.replaceWith(div);
+            } else if (o.tagName === 'TEXTAREA') {
+              const div = document.createElement('div');
+              div.className = c.className.replace('resize-none', '').replace('overflow-hidden', '');
+              div.style.whiteSpace = 'pre-wrap';
+              div.textContent = o.value;
+              c.replaceWith(div);
+            } else {
+              c.setAttribute('value', o.value);
+              c.value = o.value;
+            }
+          });
+
+          clone.querySelectorAll('[data-day]').forEach((b) => b.classList.remove('ring-aguamarina-oscuro'));
+          // Filas vacías: se resuelven por clase, no por id
+          clone.querySelectorAll('.empty-row-export').forEach((r) => r.remove());
+          clone.querySelectorAll('.divide-y').forEach((cont) => {
+            if (cont.children.length === 0) cont.innerHTML = '<p class="text-sm text-arena-texto text-center py-3">Sin registros este mes.</p>';
+          });
+
+          wrapper.appendChild(clone);
+          document.body.appendChild(wrapper);
+
+          const canvas = await html2canvas(wrapper, { scale: 2, useCORS: true, backgroundColor: '#F9F6F0', windowWidth: 1280 });
+          const base = `Finanzas_Mi_Casita_Tortuga_${MONTH_NAMES[currentMonth]}_${currentYear}`;
+
+          if (format === 'png') {
+            const link = document.createElement('a');
+            link.download = `${base}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('Imagen PNG descargada.');
+          } else {
+            const lib = window.jspdf;
+            if (!lib || !lib.jsPDF) { showToast('No se pudo cargar el generador PDF.'); return; }
+            const imgData = canvas.toDataURL('image/jpeg', 0.9); // JPEG: el PNG daba PDFs de decenas de MB
+            const pdfWidth = 210;
+            const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+            const pdf = new lib.jsPDF({ orientation: pdfHeight > pdfWidth ? 'portrait' : 'landscape', unit: 'mm', format: [pdfWidth, Math.max(297, pdfHeight + 10)], compress: true });
+            pdf.addImage(imgData, 'JPEG', 0, 5, pdfWidth, pdfHeight, undefined, 'FAST');
+            pdf.save(`${base}.pdf`);
+            showToast('Documento PDF descargado.');
+          }
+        } catch (err) {
+          console.error('Error exportando:', err);
+          showToast('Ocurrió un error al exportar. Intenta nuevamente.');
+        } finally {
+          if (wrapper && wrapper.parentNode) wrapper.parentNode.removeChild(wrapper);
+        }
+      }
+
+      /* ================= EVENTOS DE ENCABEZADO ================= */
+      monthSelect.addEventListener('change', handlePeriodChange);
+      yearInput.addEventListener('change', handlePeriodChange);
+      prevMonthBtn.addEventListener('click', () => shiftMonth(-1));
+      nextMonthBtn.addEventListener('click', () => shiftMonth(1));
+
+      clearBtn.addEventListener('click', () => {
+        const p = currentPeriod();
+        const count = monthReservations().length;
+        openConfirm({
+          title: '¿Limpiar datos del mes?',
+          bodyHtml: `Se borrarán los gastos y las <strong>${count} reservas con entrada en ${MONTH_NAMES[currentMonth]} ${currentYear}</strong> (se conserva la fila base de gastos fijos de 250). Los demás meses no se tocan.${CLOUD ? ' <strong>Afecta a todo el equipo.</strong>' : ''} Podrás deshacerlo unos segundos después.`,
+          confirmLabel: 'Sí, limpiar mes',
+          onConfirm: () => {
+            const prevState = JSON.parse(JSON.stringify(state));
+            const removed = reservations.filter((r) => periodOf(r) === p);
+            reservations = reservations.filter((r) => periodOf(r) !== p);
+            state = createDefaultExpenses();
+            resetDraft();
+            saveState();
+            allowMassDelete = true;
+            saveReservations();
+            allowMassDelete = false;
+            renderAll();
+            showToast('Mes reiniciado.', {
+              duration: 12000,
+              actionLabel: 'Deshacer',
+              onAction: () => {
+                reservations = reservations.concat(removed);
+                state = normalizeExpenses(prevState);
+                saveState();
+                saveReservations();
+                renderAll();
+                showToast('Mes restaurado.');
+              }
+            });
+          }
+        });
+      });
+
+      exportMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isHidden = exportDropdown.classList.toggle('hidden');
+        exportMenuBtn.setAttribute('aria-expanded', String(!isHidden));
+      });
+      document.addEventListener('click', (e) => {
+        if (!exportDropdown.contains(e.target) && !exportMenuBtn.contains(e.target)) {
+          exportDropdown.classList.add('hidden');
+          exportMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      exportPdfBtn.addEventListener('click', () => exportDashboard('pdf'));
+      exportPngBtn.addEventListener('click', () => exportDashboard('png'));
+      backupBtn.addEventListener('click', () => { exportDropdown.classList.add('hidden'); downloadBackup(); });
+      importBtn.addEventListener('click', () => { exportDropdown.classList.add('hidden'); importFileInput.value = ''; importFileInput.click(); });
+      importFileInput.addEventListener('change', () => { if (importFileInput.files && importFileInput.files[0]) handleImportFile(importFileInput.files[0]); });
+
+      // Cambios hechos desde otra pestaña
+      window.addEventListener('storage', (e) => {
+        if (CLOUD || !e.key) return;
+        if (e.key === KEY_RES) {
+          const fresh = Store.loadReservations();
+          if (fresh) { reservations = fresh; renderReservationsList(); recalculateAll(); }
+        } else if (e.key === KEY_EXP + currentPeriod().replace('-', '_')) {
+          state = Store.loadExpenses(currentYear, currentMonth);
+          renderSimpleTable('fixed', 'fixedRowsContainer', 'fixedActionContainer', 'fixedCountBadge');
+          renderSimpleTable('variable', 'variableRowsContainer', 'variableActionContainer', 'variableCountBadge');
+          renderSimpleTable('investments', 'investmentRowsContainer', 'investmentActionContainer', 'investmentCountBadge');
+          recalculateAll();
+        }
+      });
+
+      /* ================= NUBE (Fase 2): Firebase Auth + Firestore =================
+         Todo lo de Firebase vive detrás de un "transporte" con pocas operaciones (acceso, lectura en vivo,
+         escritura). Así la lógica de sincronización se puede probar sin conexión real a Firebase. */
+      async function createFirebaseTransport(cfg) {
+        const base = 'https://www.gstatic.com/firebasejs/' + FB_VERSION + '/';
+        const [A, Au, F] = await Promise.all([
+          import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')
+        ]);
+        const app = A.initializeApp(cfg);
+        const auth = Au.getAuth(app);
+        let db;
+        try { db = F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) }); }
+        catch (e) { db = F.getFirestore(app); }
+        return {
+          onAuth(cb) {
+            return Au.onAuthStateChanged(auth, (u) => cb(u ? { email: String(u.email || '').toLowerCase(), name: u.displayName || '' } : null));
+          },
+          async signIn() {
+            const p = new Au.GoogleAuthProvider();
+            p.setCustomParameters({ prompt: 'select_account' });
+            await Au.signInWithPopup(auth, p);
+          },
+          signOut() { return Au.signOut(auth); },
+          async getDoc(col, id) { const s = await F.getDoc(F.doc(db, col, id)); return s.exists() ? s.data() : null; },
+          watch(col, onData, onError) {
+            return F.onSnapshot(F.collection(db, col), { includeMetadataChanges: true }, (snap) => {
+              onData(snap.docs.map((d) => ({ id: d.id, data: d.data() })), { pending: snap.metadata.hasPendingWrites, fromCache: snap.metadata.fromCache });
+            }, onError);
+          },
+          commit(ops) {
+            const jobs = [];
+            for (let i = 0; i < ops.length; i += 400) {
+              const b = F.writeBatch(db);
+              ops.slice(i, i + 400).forEach((o) => {
+                const ref = F.doc(db, o.col, o.id);
+                if (o.type === 'delete') b.delete(ref); else b.set(ref, o.data);
+              });
+              jobs.push(b.commit());
+            }
+            return Promise.all(jobs);
+          },
+          createOnce(col, id, data) { return F.setDoc(F.doc(db, col, id), data); } // las reglas solo permiten crear, no actualizar
+        };
+      }
+
+      /* ---- Pantalla de acceso ---- */
+      function showGate(mode, msg) {
+        const gate = $('authGate'), root = $('dashboardRoot');
+        const show = mode !== 'off';
+        gate.classList.toggle('hidden', !show);
+        if (show) root.setAttribute('inert', ''); else root.removeAttribute('inert');
+        if (!show) return;
+        $('authGateSpinner').classList.toggle('hidden', mode !== 'loading');
+        $('authSignInBtn').classList.toggle('hidden', mode !== 'login');
+        $('authSwitchBtn').classList.toggle('hidden', mode !== 'denied');
+        $('authRetryBtn').classList.toggle('hidden', mode !== 'error');
+        $('authGateMsg').textContent = msg || '';
+        const focusEl = mode === 'login' ? $('authSignInBtn') : mode === 'denied' ? $('authSwitchBtn') : mode === 'error' ? $('authRetryBtn') : null;
+        if (focusEl) focusEl.focus();
+      }
+      function friendlyAuthError(err) {
+        const c = (err && err.code) || '';
+        if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request') return '';
+        if (c === 'auth/popup-blocked') return 'El navegador bloqueó la ventana de acceso. Permite las ventanas emergentes de este sitio y vuelve a intentarlo.';
+        if (c === 'auth/unauthorized-domain') return 'Este sitio no está autorizado en Firebase. En Firebase: Authentication → Configuración → Dominios autorizados → añade este dominio.';
+        if (c === 'auth/network-request-failed') return 'No hay conexión. Revísala e inténtalo de nuevo.';
+        return 'No se pudo iniciar sesión' + (c ? ' (' + c + ')' : '') + '.';
+      }
+
+      /* ---- Indicador de sincronización ---- */
+      function updateSyncPill() {
+        const pill = $('syncPill');
+        if (!pill) return;
+        if (!CLOUD || !cloud.user || !cloud.booted) { pill.classList.add('hidden'); return; }
+        let text, dot;
+        if (cloud.error) { text = 'Error de sincronización'; dot = '#FFB4B4'; }
+        else if (!cloud.online) { text = 'Sin conexión: se enviará al volver'; dot = '#F5D58B'; }
+        else if (cloud.pendingRes || cloud.pendingExp || cloud.expTimer) { text = 'Guardando…'; dot = '#F5D58B'; }
+        else { text = 'Sincronizado'; dot = '#BFF0E8'; }
+        $('syncText').textContent = text;
+        $('syncDot').style.backgroundColor = dot;
+        pill.classList.remove('hidden');
+      }
+      function cloudWriteFailed(err) {
+        console.error('Error escribiendo en la nube', err);
+        const denied = err && err.code === 'permission-denied';
+        cloud.error = denied ? 'permiso' : 'escritura';
+        updateSyncPill();
+        showToast(denied
+          ? 'No tienes permiso para guardar. Pide a quien administra que revise tu acceso.'
+          : 'No se pudo guardar en la nube. Reintenta; si sigue, descarga un respaldo.', { duration: 9000 });
+      }
+
+      /* ---- Escrituras ---- */
+      function cloudPushReservations(list) {
+        const ops = [], seen = new Set(), sigs = [];
+        list.forEach((r) => {
+          seen.add(r.id);
+          const s = resSig(r);
+          if (cloud.lastSent.get(r.id) !== s) { ops.push({ type: 'set', col: COL_RES, id: r.id, data: resDoc(r) }); sigs.push([r.id, s]); }
+        });
+        const dels = Array.from(cloud.lastSent.keys()).filter((id) => !seen.has(id));
+        if (dels.length > 3 && !allowMassDelete) { // freno de seguridad: borrar tantas a la vez solo ocurre por un error, no por un clic
+          console.error('Borrado masivo bloqueado', dels);
+          showToast('Se bloqueó un borrado masivo por seguridad. Recarga la página.', { duration: 9000 });
+          return false;
+        }
+        sigs.forEach(([id, s]) => cloud.lastSent.set(id, s));
+        dels.forEach((id) => { ops.push({ type: 'delete', col: COL_RES, id }); cloud.lastSent.delete(id); });
+        if (ops.length) { cloud.pendingRes = true; updateSyncPill(); cloud.T.commit(ops).catch(cloudWriteFailed); }
+        return true;
+      }
+      function cloudScheduleExpenses(ym, exp) {
+        cloud.exp[ym] = cloneJson(normalizeExpenses(exp));
+        cloud.expPending[ym] = true;
+        clearTimeout(cloud.expTimer);
+        cloud.expTimer = setTimeout(cloudFlushExpenses, 700);
+        updateSyncPill();
+      }
+      function cloudFlushExpenses() {
+        clearTimeout(cloud.expTimer);
+        cloud.expTimer = null;
+        const ops = Object.keys(cloud.expPending).map((ym) => ({ type: 'set', col: COL_EXP, id: ym, data: expDoc(cloud.exp[ym]) }));
+        cloud.expPending = {};
+        if (ops.length && cloud.T && cloud.user) { cloud.pendingExp = true; cloud.T.commit(ops).catch(cloudWriteFailed); }
+        updateSyncPill();
+      }
+
+      /* ---- Cambios que llegan de la nube ---- */
+      function onResSnapshot(docs, meta) {
+        cloud.error = '';
+        cloud.pendingRes = !!meta.pending;
+        const rows = docs.map(({ id, data }) => {
+          const r = createReservationRow({ ...data, id });
+          if (!r.period) r.period = periodOf(r) || '';
+          return r;
+        });
+        cloud.rows = rows;
+        cloud.lastSent = new Map(rows.map((r) => [r.id, resSig(r)]));
+        if (cloud.booted) applyRemoteReservations(rows);
+        updateSyncPill();
+      }
+      function applyRemoteReservations(rows) {
+        const before = reservations.map(resSig).sort().join('|');
+        const after = rows.map(resSig).sort().join('|');
+        if (before === after) return;
+        const mine = editingReservationId ? reservations.find((r) => r.id === editingReservationId) : null;
+        const now = editingReservationId ? rows.find((r) => r.id === editingReservationId) : null;
+        reservations = rows;
+        if (editingReservationId && !now) {
+          resetDraft();
+          renderReservationForm();
+          showToast('La reserva que estabas editando fue eliminada por otra persona.', { duration: 8000 });
+        } else if (mine && now && resSig(mine) !== resSig(now)) {
+          showToast('Otra persona modificó la reserva que estás editando. Si guardas, se reemplazarán sus cambios.', { duration: 9000 });
+        }
+        renderReservationsList();
+        recalculateAll();
+      }
+      function focusInExpenses() {
+        const a = document.activeElement;
+        return !!(a && a.closest && a.closest('#fixedRowsContainer, #variableRowsContainer, #investmentRowsContainer'));
+      }
+      function onExpSnapshot(docs, meta) {
+        cloud.error = '';
+        cloud.pendingExp = !!meta.pending;
+        const map = {};
+        docs.forEach(({ id, data }) => { map[id] = { fixed: data.fixed, variable: data.variable, investments: data.investments }; });
+        Object.keys(cloud.expPending).forEach((ym) => { if (cloud.exp[ym]) map[ym] = cloud.exp[ym]; }); // ediciones locales aún sin enviar
+        cloud.exp = map;
+        if (cloud.booted) reconcileExpenses();
+        updateSyncPill();
+      }
+      function reconcileExpenses() {
+        const ym = currentPeriod().replace('-', '_');
+        if (!cloud.exp[ym]) return;
+        if (expSig(normalizeExpenses(cloud.exp[ym])) === expSig(state)) return;
+        if (cloud.expTimer || focusInExpenses()) return; // no pisar lo que se está escribiendo; se reintenta al salir del campo
+        state = Store.loadExpenses(currentYear, currentMonth);
+        renderSimpleTable('fixed', 'fixedRowsContainer', 'fixedActionContainer', 'fixedCountBadge');
+        renderSimpleTable('variable', 'variableRowsContainer', 'variableActionContainer', 'variableCountBadge');
+        renderSimpleTable('investments', 'investmentRowsContainer', 'investmentActionContainer', 'investmentCountBadge');
+        recalculateAll();
+        showToast('Los gastos de este mes se actualizaron (cambio de otra persona).');
+      }
+      function onWatchError(err) {
+        console.error('Error de lectura en la nube', err);
+        if (err && err.code === 'permission-denied') { cloud.T.signOut().catch(() => {}); showGate('denied', cloudWho()); return; }
+        cloud.error = 'lectura';
+        updateSyncPill();
+      }
+
+      /* ---- Arranque, entrada y salida ---- */
+      async function cloudBoot() {
+        showGate('loading', 'Conectando…');
+        try { cloud.T = TEST_TRANSPORT || await createFirebaseTransport(FB_CONFIG); }
+        catch (e) {
+          console.error(e);
+          showGate('error', 'No se pudo cargar Firebase. Revisa tu conexión y vuelve a intentarlo.');
+          return;
+        }
+        cloud.T.onAuth((user) => { if (user) cloudSignedIn(user); else cloudSignedOut(); });
+      }
+      async function cloudSignedIn(user) {
+        const sid = ++cloud.session;
+        cloud.user = user;
+        showGate('loading', 'Verificando tu acceso…');
+        try { await cloud.T.getDoc(COL_CFG, 'acceso'); }
+        catch (e) {
+          if (sid !== cloud.session) return;
+          if (e && e.code === 'permission-denied') {
+            showGate('denied', 'La cuenta ' + user.email + ' no tiene acceso a este sistema. Pide a quien administra la posada que añada tu correo a la lista de acceso.');
+          } else {
+            showGate('error', 'No se pudo verificar el acceso. ¿Hay conexión? Inténtalo de nuevo.');
+          }
+          return;
+        }
+        if (sid !== cloud.session) return;
+        showGate('loading', 'Cargando datos…');
+        const first = { res: null, exp: null };
+        const gotRes = new Promise((ok) => { first.res = ok; });
+        const gotExp = new Promise((ok) => { first.exp = ok; });
+        cloud.unsub.push(cloud.T.watch(COL_RES, (d, m) => { onResSnapshot(d, m); first.res(); }, onWatchError));
+        cloud.unsub.push(cloud.T.watch(COL_EXP, (d, m) => { onExpSnapshot(d, m); first.exp(); }, onWatchError));
+        await Promise.all([gotRes, gotExp]);
+        if (sid !== cloud.session) return;
+        startApp();
+        cloud.booted = true;
+        $('cloudUserEmail').textContent = user.email;
+        $('cloudMenu').classList.remove('hidden');
+        showGate('off');
+        updateSyncPill();
+        cloudOfferUpload(false);
+      }
+      function cloudSignedOut() {
+        const wasBooted = cloud.booted;
+        cloud.session++;
+        cloud.unsub.forEach((u) => { try { u(); } catch (e) { /* nada */ } });
+        cloud.unsub = [];
+        cloud.user = null; cloud.booted = false; cloud.rows = []; cloud.exp = {}; cloud.expPending = {}; cloud.lastSent = new Map();
+        clearTimeout(cloud.expTimer); cloud.expTimer = null;
+        $('cloudMenu').classList.add('hidden');
+        $('uploadLocalBtn').classList.add('hidden');
+        confirmModal.classList.add('hidden');
+        exportDropdown.classList.add('hidden');
+        reservations = [];
+        state = createDefaultExpenses();
+        resetDraft();
+        if (wasBooted) renderAll(); // vacía la pantalla: no deja datos a la vista de la siguiente persona
+        updateSyncPill();
+        showGate('login', 'Inicia sesión con tu cuenta de Google para ver y editar las finanzas de la posada.');
+      }
+
+      /* ---- Subir los datos que ya había en este navegador (una sola vez) ---- */
+      function readLocalForUpload() {
+        try { migrateIfNeeded(); } catch (e) { /* si falla, se sube lo que haya */ }
+        const resList = LocalStore.loadReservations() || [];
+        const def = expSig(createDefaultExpenses());
+        const exp = {};
+        const all = LocalStore.allExpenses();
+        Object.keys(all).forEach((ym) => {
+          if (/^\d{4}_\d{2}$/.test(ym) && expSig(normalizeExpenses(all[ym])) !== def) exp[ym] = normalizeExpenses(all[ym]);
+        });
+        return { resList, exp };
+      }
+      async function cloudOfferUpload(manual) {
+        if (!manual && sessionStorage.getItem('casita_v9_subida_omitida')) return;
+        let local, meta;
+        try { local = readLocalForUpload(); meta = await cloud.T.getDoc(COL_META, 'migracion'); }
+        catch (e) { return; }
+        const btn = $('uploadLocalBtn');
+        if (meta || (!local.resList.length && !Object.keys(local.exp).length)) { btn.classList.add('hidden'); if (manual) showToast(meta ? 'Los datos iniciales ya fueron subidos por otra persona.' : 'No hay datos locales para subir.'); return; }
+        btn.classList.remove('hidden');
+        const inCloud = cloud.rows.length;
+        openConfirm({
+          title: '¿Subir los datos de este navegador?',
+          bodyHtml: `Encontré <strong>${local.resList.length} ${local.resList.length === 1 ? 'reserva' : 'reservas'}</strong> y <strong>${Object.keys(local.exp).length} ${Object.keys(local.exp).length === 1 ? 'mes' : 'meses'} de gastos</strong> guardados solo en este navegador.` +
+            (inCloud ? ` La nube ya tiene <strong>${inCloud} reservas</strong>; las de aquí se añadirían a esas.` : '') +
+            ' Se hace <strong>una sola vez</strong> y todo el equipo los verá.',
+          confirmLabel: 'Sí, subir',
+          onConfirm: () => cloudUploadLocal(local)
+        });
+        if (!manual) sessionStorage.setItem('casita_v9_subida_omitida', '1');
+      }
+      async function cloudUploadLocal(local) {
+        showToast('Subiendo datos a la nube…', { duration: 6000 });
+        try {
+          await cloud.T.createOnce(COL_META, 'migracion', { by: cloudWho(), at: new Date().toISOString(), reservations: local.resList.length, months: Object.keys(local.exp).length });
+        } catch (e) {
+          showToast('No se subió nada: otra persona ya subió los datos iniciales, o no tienes permiso.', { duration: 9000 });
+          $('uploadLocalBtn').classList.add('hidden');
+          return;
+        }
+        const have = new Set(cloud.rows.map((r) => r.id));
+        const ops = [];
+        local.resList.forEach((r) => { if (!have.has(r.id)) ops.push({ type: 'set', col: COL_RES, id: r.id, data: resDoc(r) }); });
+        Object.keys(local.exp).forEach((ym) => { if (!cloud.exp[ym]) ops.push({ type: 'set', col: COL_EXP, id: ym, data: expDoc(local.exp[ym]) }); });
+        try { await cloud.T.commit(ops); showToast('Datos subidos. Ya los ve todo el equipo.', { duration: 6000 }); }
+        catch (e) { cloudWriteFailed(e); }
+        $('uploadLocalBtn').classList.add('hidden');
+      }
+
+      /* ---- Eventos de la nube ---- */
+      if (CLOUD) {
+        $('authSignInBtn').addEventListener('click', () => {
+          showGate('loading', 'Abriendo ventana de Google…');
+          cloud.T.signIn().then(() => { /* el cambio de sesión lo gestiona onAuth */ })
+            .catch((err) => showGate('login', friendlyAuthError(err) || 'Inicia sesión con tu cuenta de Google.'));
+        });
+        $('authSwitchBtn').addEventListener('click', async () => {
+          try { await cloud.T.signOut(); } catch (e) { /* nada */ }
+          cloudSignedOut();
+        });
+        $('authRetryBtn').addEventListener('click', () => { location.reload(); });
+        $('signOutBtn').addEventListener('click', async () => {
+          exportDropdown.classList.add('hidden');
+          cloudFlushExpenses();
+          try { await cloud.T.signOut(); } catch (e) { cloudSignedOut(); }
+        });
+        $('uploadLocalBtn').addEventListener('click', () => { exportDropdown.classList.add('hidden'); cloudOfferUpload(true); });
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudFlushExpenses(); });
+        window.addEventListener('pagehide', cloudFlushExpenses);
+        window.addEventListener('online', () => { cloud.online = true; updateSyncPill(); });
+        window.addEventListener('offline', () => { cloud.online = false; updateSyncPill(); });
+        document.addEventListener('focusout', () => { if (cloud.booted) setTimeout(reconcileExpenses, 150); });
+      }
+
+      /* ================= INICIALIZACIÓN ================= */
+      function startApp() {
+        let migration = null;
+        if (!CLOUD) migration = migrateIfNeeded();
+        reservations = Store.loadReservations() || [];
+        restoreDraft();
+        monthSelect.value = String(currentMonth);
+        yearInput.value = String(currentYear);
+        state = Store.loadExpenses(currentYear, currentMonth);
+        renderAll();
+
+        if (migration) {
+          showToast(
+            `Datos anteriores migrados: ${migration.reservations} reservas, ${migration.months} meses.` +
+            (migration.nonUsdMonths ? ` ${migration.nonUsdMonths} mes(es) estaban en € o Bs y se tomaron como USD: revísalos.` : ''),
+            { duration: 12000 }
+          );
+        }
+        if (navigator.storage && navigator.storage.persist) { navigator.storage.persist().catch(() => {}); }
+      }
+      if (CLOUD) cloudBoot(); else startApp();
+    })();
+  </script>
+
+</body>
+</html>
