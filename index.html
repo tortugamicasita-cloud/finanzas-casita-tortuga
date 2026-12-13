@@ -745,6 +745,7 @@
       const LEGACY_V7 = 'casita_tortuga_finanzas_v7_';
       const LEGACY_V6 = 'casita_tortuga_finanzas_v6_';
 
+      const MONTH_ABBR = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
       const MONTH_NAMES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
       const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
       const DAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -2521,7 +2522,7 @@
             const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
             const pdf = new lib.jsPDF({ orientation: pdfHeight > pdfWidth ? 'portrait' : 'landscape', unit: 'mm', format: [pdfWidth, Math.max(297, pdfHeight + 10)], compress: true });
             pdf.addImage(imgData, 'JPEG', 0, 5, pdfWidth, pdfHeight, undefined, 'FAST');
-            pdf.save(`${base}.pdf`);
+            pdf.save(`Registro_Financiero_MCT_${MONTH_ABBR[currentMonth]}_${currentYear}.pdf`);
             showToast('Documento PDF descargado.');
           }
         } catch (err) {
