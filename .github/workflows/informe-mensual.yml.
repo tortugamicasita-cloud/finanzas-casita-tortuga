@@ -1,0 +1,74 @@
+name: Informe mensual
+
+# Cada día 1 de mes, a las 10:00 UTC (= 06:00 en Venezuela), genera el PDF del mes que terminó,
+# lo envía por correo y lo sube a Drive. GitHub puede retrasar la ejecución un rato.
+# También se puede lanzar a mano desde la pestaña Actions → Informe mensual → Run workflow.
+on:
+  schedule:
+    - cron: '0 10 1 * *'
+  workflow_dispatch:
+    inputs:
+      mes:
+        description: 'Mes a generar (AAAA-MM, por ejemplo 2026-12). Vacío = el mes anterior al de hoy'
+        required: false
+        default: ''
+      modo:
+        description: 'prueba = el correo va solo a la cuenta dueña del script y no se sube a Drive; real = destinatarios y Drive'
+        required: true
+        type: choice
+        options:
+          - prueba
+          - real
+        default: prueba
+      forzar:
+        description: 'Reenviar aunque ese mes ya se haya enviado'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: informe-mensual
+  cancel-in-progress: false
+
+jobs:
+  informe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar fuentes (para que el PDF se vea bien)
+        run: sudo apt-get update -y && sudo apt-get install -y fonts-roboto
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Generar y enviar el informe
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          APPS_SCRIPT_URL: ${{ secrets.APPS_SCRIPT_URL }}
+          APPS_SCRIPT_TOKEN: ${{ secrets.APPS_SCRIPT_TOKEN }}
+          MES: ${{ github.event.inputs.mes }}
+          MODO: ${{ github.event.inputs.modo || 'real' }}
+          FORZAR: ${{ github.event.inputs.forzar || 'false' }}
+          CHROME_PATH: /usr/bin/google-chrome
+        run: node scripts/generar-informe.js
+
+      # Intento de que GitHub no apague el calendario por inactividad (los repositorios públicos
+      # pierden las tareas programadas tras 60 días sin actividad). No es una garantía.
+      - name: Mantener activo el calendario
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${{ github.repository }}/actions/workflows/informe-mensual.yml/enable"
