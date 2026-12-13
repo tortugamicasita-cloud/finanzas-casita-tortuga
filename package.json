@@ -1,0 +1,16 @@
+{
+  "name": "informe-mensual-mct",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Genera cada mes el PDF de Finanzas Mi Casita Tortuga y lo envía por correo y a Drive",
+  "scripts": {
+    "informe": "node scripts/generar-informe.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0",
+    "puppeteer-core": "^26.1.0"
+  }
+}
