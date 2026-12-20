@@ -285,6 +285,10 @@
                     <span class="font-bold">Subir datos de este navegador</span>
                     <span class="block text-xs text-arena-texto">Una sola vez, a la nube compartida</span>
                   </button>
+                  <button id="calendarReviewBtn" type="button" class="hidden w-full text-left px-4 py-2.5 text-sm hover:bg-aguamarina-muysuave hover:text-aguamarina-oscuro cursor-pointer">
+                    <span class="font-bold">Revisar calendario</span>
+                    <span class="block text-xs text-arena-texto">Busca fechas bloqueadas en la web sin reserva</span>
+                  </button>
                   <p id="cloudUserEmail" class="px-4 pt-1 text-xs text-arena-texto truncate"></p>
                   <button id="signOutBtn" type="button" class="w-full text-left px-4 py-2.5 text-sm hover:bg-aguamarina-muysuave hover:text-aguamarina-oscuro font-bold cursor-pointer">Cerrar sesión</button>
                 </div>
@@ -342,7 +346,7 @@
                 <div class="min-w-0">
                   <p class="text-xs font-bold uppercase tracking-wider text-aguamarina-oscuro">Cobrado del Mes</p>
                   <p id="incomeBreakdownText" class="text-xs sm:text-sm text-arena-texto mt-0.5 leading-snug">
-                    Galápagos: $0.00 • Carey: $0.00
+                    Galápagos: $0.00 • Carey: $0.00 • Posada completa: $0.00
                   </p>
                 </div>
                 <p id="summaryIncomeTotal" class="text-2xl sm:text-3xl font-bold text-aguamarina-oscuro num-tabular shrink-0">
@@ -442,6 +446,7 @@
                     <span id="calCareyDays" class="num-tabular opacity-85">(0d)</span>
                   </span>
                 </div>
+                <p class="w-full text-[10px] text-arena-texto leading-tight">Posada completa ocupa ambas cabañas (se marca en los dos colores).</p>
               </div>
 
               <!-- Días de la semana (Lunes a Domingo) -->
@@ -603,7 +608,7 @@
                 <span class="w-2.5 h-2.5 rounded-full bg-aguamarina-oscuro"></span>
                 Reservas de Cabañas
               </h2>
-              <p class="no-export text-xs sm:text-sm text-arena-texto mt-0.5">Galápagos: <strong>60 USD/noche</strong> • Carey: <strong>90 USD/noche</strong> — Confirma el descuento de temporada baja (-20%) para calcular el total</p>
+              <p class="no-export text-xs sm:text-sm text-arena-texto mt-0.5">Galápagos: <strong>60 USD/noche</strong> • Carey: <strong>90 USD/noche</strong> • Posada completa: <strong>150 USD/noche</strong> — Confirma el descuento de temporada baja (-20%) para calcular el total</p>
             </div>
 
             <span id="formModeBadge" class="shrink-0 whitespace-nowrap px-3 py-1 rounded-full text-xs font-bold bg-white text-aguamarina-oscuro border border-aguamarina-claro">
@@ -618,10 +623,10 @@
             <!-- Leyenda de totales: solo lo recibido (reserva) y lo que falta por cabaña -->
             <div class="mt-4 pt-3 border-t border-arena-borde/70 text-xs sm:text-sm text-arena-texto space-y-1">
               <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p>Recibido — Galápagos: <strong id="resGalapagosTotal" class="text-aguamarina-oscuro num-tabular">$0.00</strong> <span class="text-arena-borde mx-1">•</span> Carey: <strong id="resCareyTotal" class="text-arena-oscuro num-tabular">$0.00</strong></p>
+                <p>Recibido — Galápagos: <strong id="resGalapagosTotal" class="text-aguamarina-oscuro num-tabular">$0.00</strong> <span class="text-arena-borde mx-1">•</span> Carey: <strong id="resCareyTotal" class="text-arena-oscuro num-tabular">$0.00</strong> <span class="text-arena-borde mx-1">•</span> Posada completa: <strong id="resPosadaTotal" class="text-arena-oscuro num-tabular">$0.00</strong></p>
                 <p class="text-aguamarina-oscuro font-bold num-tabular">Total reservado: <span id="resGrandTotal">$0.00</span></p>
               </div>
-              <p>Por cobrar — Galápagos: <strong id="resRemainingGalapagos" class="text-[#8A5A19] num-tabular">$0.00</strong> <span class="text-arena-borde mx-1">•</span> Carey: <strong id="resRemainingCarey" class="text-[#8A5A19] num-tabular">$0.00</strong></p>
+              <p>Por cobrar — Galápagos: <strong id="resRemainingGalapagos" class="text-[#8A5A19] num-tabular">$0.00</strong> <span class="text-arena-borde mx-1">•</span> Carey: <strong id="resRemainingCarey" class="text-[#8A5A19] num-tabular">$0.00</strong> <span class="text-arena-borde mx-1">•</span> Posada completa: <strong id="resRemainingPosada" class="text-[#8A5A19] num-tabular">$0.00</strong></p>
             </div>
           </div>
         </section>
@@ -720,6 +725,9 @@
   messagingSenderId: "247789149085",
   appId: "1:247789149085:web:5d22d11e4e3bd641326d74"
 };</script>
+  <!-- Calendario de reservas (Fase 3): pega aquí la URL «/exec» del Apps Script del calendario.
+       Vacía = la app no sincroniza con el calendario. Va en otra etiqueta a propósito. -->
+  <script>window.CASITA_CALENDAR_URL = 'https://script.google.com/macros/s/AKfycbx6spiYow8-ZfkvaS9Mw-T-BKPiZFIvrlzkqt4NIU3SMfdThbQTHI8faKcR0-dkZxnh/exec';</script>
 
     <script>
     (function () {
@@ -754,7 +762,31 @@
         'Gastos fijos base (Gas, mantenimiento de piscina, pago de Lila, agua, electricidad e internet)';
 
       const CABIN_RATES = { galapagos: 60, carey: 90 };
+      CABIN_RATES.posada = CABIN_RATES.galapagos + CABIN_RATES.carey; // Posada completa = ambas cabañas
       const CABIN_LABEL = { galapagos: 'Galápagos', carey: 'Carey' };
+      CABIN_LABEL.posada = 'Posada completa';
+      const CABIN_KEYS = ['galapagos', 'carey', 'posada'];
+      /* Tema visual por cabaña: card (tarjeta del formulario), pill (selector), badge (etiqueta en listas) */
+      const CABIN_THEME = {
+        galapagos: {
+          card: 'border-aguamarina-claro/90 bg-aguamarina-muysuave/30',
+          pill: 'bg-aguamarina-oscuro text-white border-aguamarina-oscuro',
+          badge: 'bg-aguamarina-oscuro text-white'
+        },
+        carey: {
+          card: 'border-[#D9C2A3] bg-[#FBF6EC]/70',
+          pill: 'bg-[#E5D3B3] text-arena-oscuro border-[#C9B598]',
+          badge: 'bg-[#E5D3B3] text-arena-oscuro border border-[#C9B598]'
+        },
+        posada: {
+          card: 'border-2 border-aguamarina-medio bg-arena-suave/60',
+          pill: 'bg-aguamarina-medio text-arena-oscuro border-arena-oscuro',
+          badge: 'bg-aguamarina-medio text-arena-oscuro border-2 border-arena-oscuro'
+        }
+      };
+      function cabinTheme(cabin) { return CABIN_THEME[cabin] || CABIN_THEME.galapagos; }
+      /* Una reserva de Posada completa choca con cualquier cabaña; Galápagos y Carey solo consigo mismas */
+      function cabinsClash(x, y) { return x === y || x === 'posada' || y === 'posada'; }
 
       const SIMPLE_PLACEHOLDERS = {
         fixed: [DEFAULT_FIXED_CONCEPT, 'Mantenimiento adicional', 'Servicios complementarios', 'Otro gasto fijo'],
@@ -922,6 +954,15 @@
         return a;
       }
 
+      function normCal(c) {
+        c = c && typeof c === 'object' ? c : {};
+        const t = (v) => (v === undefined || v === null ? '' : String(v));
+        return {
+          status: t(c.status), eventId: t(c.eventId), sig: t(c.sig), at: t(c.at), msg: t(c.msg),
+          choques: Array.isArray(c.choques) ? c.choques.map((k) => ({ titulo: t(k && k.titulo), tipo: t(k && k.tipo), desde: t(k && k.desde), hasta: t(k && k.hasta) })) : []
+        };
+      }
+
       function createReservationRow(o = {}) {
         let payments = [];
         if (Array.isArray(o.payments)) {
@@ -932,7 +973,7 @@
         return {
           id: o.id || ('res_' + Date.now() + '_' + rand5()),
           period: o.period || '',
-          cabin: o.cabin === 'carey' ? 'carey' : 'galapagos',
+          cabin: ['galapagos', 'carey', 'posada'].includes(o.cabin) ? o.cabin : 'galapagos',
           guest: o.guest || '',
           checkIn: o.checkIn || '',
           checkOut: o.checkOut || '',
@@ -940,6 +981,8 @@
           lowSeasonDiscount: o.lowSeasonDiscount === 'si' || o.lowSeasonDiscount === 'no' ? o.lowSeasonDiscount : '',
           attendance: o.attendance === 'asistio' || o.attendance === 'reprogramacion' ? o.attendance : 'pendiente',
           rescheduleNote: o.rescheduleNote || '',
+          confirmada: o.confirmada === true,
+          cal: normCal(o.cal),
           total: o.total !== undefined && o.total !== null ? String(o.total) : '',
           autoTotal: o.autoTotal || '',
           payments,
@@ -986,7 +1029,7 @@
         const a = nightRange(row);
         if (!a) return [];
         return reservations.filter((o) => {
-          if (o.id === ignoreId || o.cabin !== row.cabin || o.attendance === 'reprogramacion') return false;
+          if (o.id === ignoreId || !cabinsClash(o.cabin, row.cabin) || o.attendance === 'reprogramacion') return false;
           const b = nightRange(o);
           return b && a[0] < b[1] && b[0] < a[1];
         });
@@ -1000,13 +1043,14 @@
       const FB_VERSION = '13.5.0';
       const COL_RES = 'reservas', COL_EXP = 'gastos', COL_META = 'meta', COL_CFG = 'config';
       const cloud = {
-        T: null, user: null, booted: false, session: 0,
+        T: null, user: null, booted: false, session: 0, lastCommit: Promise.resolve(true),
         rows: [], lastSent: new Map(), exp: {}, expPending: {}, expTimer: null,
         pendingRes: false, pendingExp: false, online: navigator.onLine !== false, error: '', unsub: []
       };
       let allowMassDelete = false; // solo "Limpiar mes" (con su confirmación) puede borrar muchas reservas de golpe
       const cloneJson = (o) => JSON.parse(JSON.stringify(o));
       const resSig = (r) => JSON.stringify({ ...createReservationRow(r), updatedAt: '' });
+      const editSig = (r) => JSON.stringify({ ...createReservationRow(r), updatedAt: '', cal: normCal({}) }); // sin el resultado del calendario: no es una edición ajena
       const expSig = (e) => JSON.stringify(['fixed', 'variable', 'investments'].map((k) => ((e && e[k]) || []).map((r) => [String(r.concept || ''), String(r.amount ?? '')])));
       const cloudWho = () => (cloud.user ? cloud.user.email : '');
       const resDoc = (r) => ({ ...cloneJson(createReservationRow(r)), updatedBy: cloudWho() });
@@ -1409,7 +1453,7 @@
 
         const row = reservationDraft;
         const isEditing = Boolean(editingReservationId);
-        const isGal = row.cabin === 'galapagos';
+        const theme = cabinTheme(row.cabin);
         const nightsVal = parseNum(row.nights);
         const needsDiscountConfirm = (nightsVal > 0 || row.checkIn || row.checkOut) && row.lowSeasonDiscount === '';
         const dateDiff = nightsBetween(row.checkIn, row.checkOut);
@@ -1434,8 +1478,8 @@
             : 'px-3 py-1 rounded-full text-xs font-bold bg-white text-aguamarina-oscuro border border-aguamarina-claro';
         }
 
-        const cardBorder = isGal ? 'border-aguamarina-claro/90 bg-aguamarina-muysuave/30' : 'border-[#D9C2A3] bg-[#FBF6EC]/70';
-        const cabinPillClass = isGal ? 'bg-aguamarina-oscuro text-white border-aguamarina-oscuro' : 'bg-[#E5D3B3] text-arena-oscuro border-[#C9B598]';
+        const cardBorder = theme.card;
+        const cabinPillClass = theme.pill;
         const discountSelectClass = needsDiscountConfirm
           ? 'border-[#C98A2E] bg-[#FDF4E7] text-[#8A5A19] ring-2 ring-[#E7D4B5]'
           : row.lowSeasonDiscount === 'si'
@@ -1457,8 +1501,7 @@
               <div class="sm:col-span-4">
                 <label for="f-cabin" class="${LBL}">Cabaña</label>
                 <select id="f-cabin" data-draft-field="cabin" class="soft-input w-full min-h-[44px] px-3 py-1.5 rounded-xl border text-sm font-bold cursor-pointer ${cabinPillClass}">
-                  <option value="galapagos" ${isGal ? 'selected' : ''} class="bg-white text-arena-oscuro">Galápagos · 60/noche</option>
-                  <option value="carey" ${!isGal ? 'selected' : ''} class="bg-white text-arena-oscuro">Carey · 90/noche</option>
+                  ${CABIN_KEYS.map((k) => `<option value="${k}" ${row.cabin === k ? 'selected' : ''} class="bg-white text-arena-oscuro">${CABIN_LABEL[k]} · ${CABIN_RATES[k]}/noche</option>`).join('')}
                 </select>
               </div>
               <div class="sm:col-span-4">
@@ -1475,6 +1518,11 @@
                 </select>
               </div>
             </div>
+
+            <label for="f-confirmada" class="flex items-center gap-2 min-h-[36px] cursor-pointer text-sm font-bold text-aguamarina-oscuro">
+              <input id="f-confirmada" type="checkbox" data-draft-field="confirmada" ${row.confirmada ? 'checked' : ''} class="w-5 h-5 cursor-pointer accent-[#1F8F85]" />
+              Confirmada · bloquear fechas en la web
+            </label>
 
             <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
               <div class="col-span-1 sm:col-span-3">
@@ -1506,8 +1554,8 @@
             ${needsDiscountConfirm ? `<div class="rounded-xl bg-[#FDF4E7] border border-[#E7D4B5] px-3 py-2 text-xs text-[#8A5A19] font-bold">Confirma si aplica el descuento de temporada baja (-20%) para calcular el total.</div>` : ''}
             ${conflicts.length ? `
               <div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C]">
-                <strong>Solape en ${CABIN_LABEL[row.cabin]}:</strong>
-                ${conflicts.map((c) => `${escapeHtml(c.guest || 'Huésped sin nombre')} (${formatShortDate(c.checkIn)} — ${formatShortDate(c.checkOut)})`).join('; ')}.
+                <strong>Solape en ${CABIN_LABEL[row.cabin]}${row.cabin === 'posada' ? ' (ocupa ambas cabañas)' : ''}:</strong>
+                ${conflicts.map((c) => `${escapeHtml(c.guest || 'Huésped sin nombre')} [${CABIN_LABEL[c.cabin]}] (${formatShortDate(c.checkIn)} — ${formatShortDate(c.checkOut)})`).join('; ')}.
                 ${ackedConflict ? 'Pulsa de nuevo para guardar de todos modos.' : 'La salida y la entrada el mismo día sí son válidas.'}
               </div>` : ''}
 
@@ -1583,6 +1631,14 @@
         }
       }
 
+      function calStatusText(cal) {
+        const m = {
+          publicada: 'fechas bloqueadas en la web', liberada: 'fechas liberadas', sin_evento: 'sin evento en el calendario',
+          conflicto: 'conflicto: choca con otra reserva', nombre_invalido: 'nombre no válido para la web',
+          datos_incompletos: 'faltan datos', pasada: 'reserva pasada, no se publica', no_autorizado: 'sin autorización (revisar)', error: 'error, se reintentará'
+        };
+        return cal.status ? (m[cal.status] || cal.status) : 'pendiente de sincronizar';
+      }
       function renderDraftHint() {
         const el = $('draftHint');
         if (!el) return;
@@ -1598,6 +1654,18 @@
         }
         if (total > 0 && paid > total + 0.005) {
           parts.push(`<div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C] font-bold">Los pagos (${fmtUsd(paid)}) superan el total (${fmtUsd(total)}). Revisa el monto o la tasa.</div>`);
+        }
+        if (!row.confirmada && total > 0 && paid >= total * 0.5 - 0.004) {
+          parts.push(`<div class="rounded-xl bg-aguamarina-muysuave border border-aguamarina-claro/70 px-3 py-2 text-xs text-aguamarina-oscuro font-bold">Ya pagó el 50 %: marca «Confirmada» para bloquear las fechas en la web.</div>`);
+        }
+        if (row.confirmada && String(row.guest || '').trim() && guestBreaksParser(row.cabin, String(row.guest).trim())) {
+          parts.push(`<div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C] font-bold">El nombre «${escapeHtml(String(row.guest).trim())}» contiene una palabra que la web pública usa para clasificar las reservas (Galápagos, Carey, Posada completa) y mezclaría las fechas con otra cabaña. Cámbialo para poder guardar la reserva como confirmada.</div>`);
+        }
+        if (row.confirmada && !calendarEnabled()) {
+          parts.push(`<div class="rounded-xl bg-arena-suave border border-arena-borde px-3 py-2 text-xs text-arena-texto">El calendario no está conectado en esta sesión: la reserva queda marcada como confirmada, pero no se bloquean fechas en la web.</div>`);
+        }
+        if (editingReservationId && (row.confirmada || row.cal.eventId || row.cal.status)) {
+          parts.push(`<p class="text-xs text-arena-texto">Calendario: <strong>${escapeHtml(calStatusText(row.cal))}</strong></p>`);
         }
         el.innerHTML = parts.join('');
         const btn = el.querySelector('[data-use-suggested]');
@@ -1638,10 +1706,10 @@
 
       function wireReservationForm(container) {
         container.querySelectorAll('[data-draft-field]').forEach((el) => {
-          const eventType = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
+          const eventType = el.tagName === 'SELECT' || el.type === 'date' || el.type === 'checkbox' ? 'change' : 'input';
           el.addEventListener(eventType, (e) => {
             const field = e.target.dataset.draftField;
-            let value = e.target.value;
+            let value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
             if ((field === 'total' || field === 'nights') && parseNum(value) < 0) { value = ''; e.target.value = ''; }
             reservationDraft[field] = value;
 
@@ -1662,7 +1730,7 @@
               renderReservationForm();
               return;
             }
-            if (field === 'attendance') { persistDraft(); renderReservationForm(); return; }
+            if (field === 'attendance' || field === 'confirmada') { persistDraft(); renderReservationForm(); return; }
 
             if (field === 'nights') {
               applyAutoTotal(reservationDraft);
@@ -1677,6 +1745,7 @@
             }
             persistDraft();
             if (field === 'nights' || field === 'total') updateDraftSummary();
+            if (field === 'guest') renderDraftHint();
           });
         });
 
@@ -1759,6 +1828,15 @@
 
         const diff = nightsBetween(row.checkIn, row.checkOut);
         if (diff !== null && diff <= 0) { showToast('La fecha de salida debe ser posterior a la de entrada.'); return; }
+        if (row.confirmada) {
+          if (!String(row.guest || '').trim()) { showToast('Para confirmar la reserva indica el nombre del huésped.'); return; }
+          if (diff === null || diff <= 0) { showToast('Para confirmar la reserva indica fechas de entrada y salida válidas (la salida, posterior a la entrada).'); return; }
+          if (guestBreaksParser(row.cabin, String(row.guest).trim())) {
+            showToast('El nombre contiene una palabra que la web pública usa para clasificar (Galápagos, Carey, Posada completa). Cámbialo para guardar la reserva como confirmada.', { duration: 9000 });
+            const g = $('f-guest'); if (g) g.focus();
+            return;
+          }
+        }
         if (parseNum(row.nights) > 0 && row.lowSeasonDiscount === '' && parseNum(row.total) === 0) {
           showToast('Confirma primero si aplica el descuento de temporada baja (-20%).');
           return;
@@ -1787,13 +1865,15 @@
 
         if (wasEditing) {
           const idx = reservations.findIndex((r) => r.id === editingReservationId);
-          if (idx !== -1) { toSave.id = editingReservationId; reservations[idx] = toSave; }
-          else reservations.push(toSave);
+          if (idx !== -1) { toSave.id = editingReservationId; toSave.cal = reservations[idx].cal; reservations[idx] = toSave; } // el cal del borrador puede estar desfasado
+          else { toSave.cal = normCal({}); reservations.push(toSave); }
         } else {
           toSave.id = 'res_' + Date.now() + '_' + rand5();
+          toSave.cal = normCal({});
           reservations.push(toSave);
         }
-        saveReservations();
+        const savedOk = saveReservations();
+        if (savedOk !== false && calendarEnabled() && needsCalSync(toSave)) calendarSync(toSave.id); // si el guardado se frenó, no hay commit nuevo que esperar
 
         const pending = remainingUsd(toSave);
         const targetPeriod = toSave.period;
@@ -1852,6 +1932,20 @@
       }
 
       function deleteReservationById(id) {
+        const target = reservations.find((r) => r.id === id);
+        if (!target) return;
+        if (target.confirmada || target.cal.eventId) {
+          openConfirm({
+            title: '¿Eliminar esta reserva?',
+            bodyHtml: `La reserva de <strong>${escapeHtml(target.guest || 'huésped sin nombre')}</strong> está confirmada. Se liberarán sus fechas en la web.`,
+            confirmLabel: 'Sí, eliminar',
+            onConfirm: () => performDeleteReservation(id)
+          });
+          return;
+        }
+        performDeleteReservation(id);
+      }
+      function performDeleteReservation(id) {
         const idx = reservations.findIndex((r) => r.id === id);
         if (idx === -1) return;
         const removed = reservations[idx];
@@ -1861,9 +1955,15 @@
         renderReservationForm();
         renderReservationsList();
         recalculateAll();
+        if (removed.confirmada || removed.cal.eventId) {
+          clearTimeout(calDelTimers.get(id));
+          // la duración del aviso con «Deshacer» es de 9 s (ver showToast); se espera algo más antes de liberar las fechas
+          calDelTimers.set(id, setTimeout(() => { calDelTimers.delete(id); calendarSync(id); }, 10500));
+        }
         showToast(`Reserva de ${removed.guest || 'huésped sin nombre'} eliminada.`, {
           actionLabel: 'Deshacer',
           onAction: () => {
+            clearTimeout(calDelTimers.get(id)); calDelTimers.delete(id);
             reservations.splice(Math.min(idx, reservations.length), 0, removed);
             saveReservations();
             renderReservationsList();
@@ -1877,6 +1977,17 @@
       function monthReservations() {
         const p = currentPeriod();
         return reservations.filter((r) => periodOf(r) === p);
+      }
+
+      function calPillHtml(row) {
+        if (!(row.confirmada || row.cal.eventId)) return '';
+        const st = row.cal.status;
+        const bad = st === 'error' || st === 'no_autorizado' || st === 'nombre_invalido';
+        if (calendarEnabled() && (calBusy.has(row.id) || (needsCalSync(row) && !bad))) return '<span class="no-export px-2 py-0.5 rounded-full text-[11px] font-bold bg-arena-suave text-arena-texto border border-arena-borde">Sincronizando…</span>';
+        if (st === 'publicada') return '<span class="no-export px-2 py-0.5 rounded-full text-[11px] font-bold bg-aguamarina-suave text-aguamarina-oscuro">En la web</span>';
+        if (st === 'conflicto') return `<button type="button" data-cal-conflict="${escapeAttr(row.id)}" class="no-export px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDE8E8] text-[#9B2C2C] border border-[#E9B5B5] cursor-pointer">Conflicto</button>`;
+        if (bad) return `<span class="no-export px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4E7] text-[#8A5A19] border border-[#E7D4B5]" title="${escapeAttr(row.cal.msg)}">Calendario: revisar</span>`;
+        return '';
       }
 
       function renderReservationsList() {
@@ -1898,8 +2009,7 @@
 
         const today = isoToday();
         container.innerHTML = sorted.map((row) => {
-          const isGal = row.cabin === 'galapagos';
-          const cabinBadgeClass = isGal ? 'bg-aguamarina-oscuro text-white' : 'bg-[#E5D3B3] text-arena-oscuro border border-[#C9B598]';
+          const cabinBadgeClass = cabinTheme(row.cabin).badge;
           const pills = [];
           if (row.attendance === 'asistio') pills.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-aguamarina-suave text-aguamarina-oscuro">Asistió</span>');
           if (row.attendance === 'reprogramacion') pills.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4E7] text-[#8A5A19] border border-[#E7D4B5]">Reprogramación</span>');
@@ -1937,7 +2047,7 @@
                   <p class="text-base font-bold text-arena-oscuro truncate">${escapeHtml(row.guest || 'Huésped sin nombre')}</p>
                   <div class="flex flex-wrap items-center gap-1.5 mt-1">
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cabinBadgeClass}">${CABIN_LABEL[row.cabin]}</span>
-                    ${pills.join('')}
+                    ${pills.join('')}${calPillHtml(row)}
                   </div>
                 </div>
                 <div class="res-dates min-w-0">
@@ -1967,6 +2077,13 @@
             if ((e.key === 'Enter' || e.key === ' ') && e.target === rowEl) { e.preventDefault(); startEditReservation(rowEl.dataset.editRes); }
           });
         });
+        container.querySelectorAll('[data-cal-conflict]').forEach((b) => b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const r = reservations.find((x) => x.id === b.dataset.calConflict);
+          if (r) showToast('Choca con' + (r.cal.choques.length ? ': ' + calChoquesText(r.cal.choques) : ' otra reserva del calendario') + '.', {
+            duration: 12000, actionLabel: 'Reintentar ahora', onAction: () => calendarSync(r.id, { forzar: true })
+          });
+        }));
         container.querySelectorAll('[data-edit-btn]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); startEditReservation(b.dataset.editBtn); }));
         container.querySelectorAll('[data-pay-btn]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); startEditReservation(b.dataset.payBtn, { pay: true }); }));
         container.querySelectorAll('[data-delete-res]').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); deleteReservationById(b.dataset.deleteRes); }));
@@ -1984,8 +2101,7 @@
           return;
         }
         container.innerHTML = list.map((row) => {
-          const isGal = row.cabin === 'galapagos';
-          const cabinBadgeClass = isGal ? 'bg-aguamarina-oscuro text-white' : 'bg-[#E5D3B3] text-arena-oscuro border border-[#C9B598]';
+          const cabinBadgeClass = cabinTheme(row.cabin).badge;
           const dateText = row.checkIn && row.checkOut ? `${formatShortDate(row.checkIn)} — ${formatShortDate(row.checkOut)}` : row.checkIn ? `Desde ${formatShortDate(row.checkIn)}` : 'Sin fecha original';
           return `
             <div class="rounded-2xl border border-[#E7D4B5] bg-[#FDF4E7]/65 p-3 space-y-2">
@@ -2026,14 +2142,21 @@
           const last = hasRange ? end : start;
           const cursor = new Date(start.getTime());
           const firstName = getFirstName(r.guest, r.cabin);
-          const full = String(r.guest || '').trim() || `Cabaña ${CABIN_LABEL[r.cabin]}`;
+          const guestName = String(r.guest || '').trim();
+          const isPosada = r.cabin === 'posada';
+          const full = isPosada
+            ? (guestName ? `${guestName} (Posada completa)` : 'Posada completa')
+            : (guestName || `Cabaña ${CABIN_LABEL[r.cabin]}`);
+          const targets = isPosada ? ['galapagos', 'carey'] : [r.cabin];
           let safety = 0;
           while (cursor <= last && safety < 400) {
             const key = toIsoDateKey(cursor);
             const role = key === r.checkIn ? 'in' : (hasRange && key === r.checkOut ? 'out' : 'stay');
-            const map = maps[r.cabin];
-            if (!map.has(key)) map.set(key, []);
-            map.get(key).push({ id: r.id, firstName, full, role, occupiesNight: role !== 'out' });
+            targets.forEach((cab) => {
+              const map = maps[cab];
+              if (!map.has(key)) map.set(key, []);
+              map.get(key).push({ id: r.id, firstName, full, role, occupiesNight: role !== 'out' });
+            });
             cursor.setDate(cursor.getDate() + 1);
             safety++;
           }
@@ -2156,6 +2279,7 @@
               <button type="button" id="calendarDetailClose" aria-label="Cerrar detalle del día" class="w-9 h-9 rounded-lg text-arena-texto hover:bg-arena-suave font-bold text-lg cursor-pointer">×</button>
             </div>
             ${block('galapagos')}${block('carey')}
+            <button type="button" data-detail-new="posada" class="w-full min-h-[36px] px-2.5 rounded-lg ${cabinTheme('posada').badge} text-xs font-bold cursor-pointer">+ Posada completa desde este día</button>
           </div>`;
         panel.classList.remove('hidden');
         $('calendarDetailClose').addEventListener('click', () => { selectedDay = null; renderCalendar(); });
@@ -2214,21 +2338,25 @@
         const sum = (rows) => rows.reduce((s, r) => s + parseNum(r.amount), 0);
         const fixedTotal = sum(state.fixed), variableTotal = sum(state.variable), investmentsTotal = sum(state.investments);
 
-        let cobradoGal = 0, cobradoCar = 0, reservadoGal = 0, reservadoCar = 0, porCobrar = 0, porCobrarGal = 0, porCobrarCar = 0, nochesReservadas = 0;
+        let cobradoGal = 0, cobradoCar = 0, cobradoPos = 0, reservadoGal = 0, reservadoCar = 0, reservadoPos = 0;
+        let porCobrar = 0, porCobrarGal = 0, porCobrarCar = 0, porCobrarPos = 0, nochesReservadas = 0;
         monthReservations().forEach((r) => {
           const paid = paidUsd(r);
           const isRe = r.attendance === 'reprogramacion';
-          if (r.cabin === 'galapagos') cobradoGal += paid; else cobradoCar += paid;
+          if (r.cabin === 'galapagos') cobradoGal += paid;
+          else if (r.cabin === 'carey') cobradoCar += paid;
+          else if (r.cabin === 'posada') cobradoPos += paid;
           if (!isRe) {
             if (r.cabin === 'galapagos') { reservadoGal += totalUsd(r); porCobrarGal += remainingUsd(r); }
-            else { reservadoCar += totalUsd(r); porCobrarCar += remainingUsd(r); }
+            else if (r.cabin === 'carey') { reservadoCar += totalUsd(r); porCobrarCar += remainingUsd(r); }
+            else if (r.cabin === 'posada') { reservadoPos += totalUsd(r); porCobrarPos += remainingUsd(r); }
             porCobrar += remainingUsd(r);
             const n = parseNum(r.nights) > 0 ? parseNum(r.nights) : Math.max(0, nightsBetween(r.checkIn, r.checkOut) || 0);
-            nochesReservadas += n;
+            nochesReservadas += r.cabin === 'posada' ? n * 2 : n; // la Posada completa ocupa las dos cabañas
           }
         });
-        const cobrado = round2(cobradoGal + cobradoCar);
-        const reservado = round2(reservadoGal + reservadoCar);
+        const cobrado = round2(cobradoGal + cobradoCar + cobradoPos);
+        const reservado = round2(reservadoGal + reservadoCar + reservadoPos);
         const outflows = fixedTotal + variableTotal + investmentsTotal;
         const netBalance = round2(cobrado - outflows);
         const positiveBalance = Math.max(0, netBalance);
@@ -2243,12 +2371,14 @@
         setTxt('resCareyTotal', fmtUsd(cobradoCar));
         setTxt('resRemainingGalapagos', fmtUsd(porCobrarGal));
         setTxt('resRemainingCarey', fmtUsd(porCobrarCar));
+        setTxt('resPosadaTotal', fmtUsd(cobradoPos));
+        setTxt('resRemainingPosada', fmtUsd(porCobrarPos));
         setTxt('resGrandTotal', fmtUsd(cobrado));
         renderGoal(nochesReservadas, reservado);
 
         setTxt('summaryIncomeTotal', fmtUsd(cobrado));
         const bd = $('incomeBreakdownText');
-        if (bd) bd.innerHTML = `Galápagos: ${fmtUsd(cobradoGal)} • Carey: ${fmtUsd(cobradoCar)}<br><span class="font-bold text-[#8A5A19]">Por cobrar: ${fmtUsd(porCobrar)}</span>`;
+        if (bd) bd.innerHTML = `Galápagos: ${fmtUsd(cobradoGal)} • Carey: ${fmtUsd(cobradoCar)} • Posada completa: ${fmtUsd(cobradoPos)}<br><span class="font-bold text-[#8A5A19]">Por cobrar: ${fmtUsd(porCobrar)}</span>`;
 
         const base = Math.max(cobrado, positiveBalance + investmentsTotal + fixedTotal + variableTotal);
         const toPct = (v) => (base > 0 ? `${Math.round((Math.max(0, v) / base) * 100)}%` : '0%');
@@ -2626,6 +2756,7 @@
             await Au.signInWithPopup(auth, p);
           },
           signOut() { return Au.signOut(auth); },
+          getIdToken() { return auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject(new Error('sin sesión')); },
           async getDoc(col, id) { const s = await F.getDoc(F.doc(db, col, id)); return s.exists() ? s.data() : null; },
           watch(col, onData, onError) {
             return F.onSnapshot(F.collection(db, col), { includeMetadataChanges: true }, (snap) => {
@@ -2712,7 +2843,12 @@
         }
         sigs.forEach(([id, s]) => cloud.lastSent.set(id, s));
         dels.forEach((id) => { ops.push({ type: 'delete', col: COL_RES, id }); cloud.lastSent.delete(id); });
-        if (ops.length) { cloud.pendingRes = true; updateSyncPill(); cloud.T.commit(ops).catch(cloudWriteFailed); }
+        if (ops.length) {
+          cloud.pendingRes = true; updateSyncPill();
+          const p = cloud.T.commit(ops);
+          cloud.lastCommit = p.then(() => true, () => false); // el calendario espera a que Firestore confirme
+          p.catch(cloudWriteFailed);
+        }
         return true;
       }
       function cloudScheduleExpenses(ym, exp) {
@@ -2756,7 +2892,7 @@
           resetDraft();
           renderReservationForm();
           showToast('La reserva que estabas editando fue eliminada por otra persona.', { duration: 8000 });
-        } else if (mine && now && resSig(mine) !== resSig(now)) {
+        } else if (mine && now && editSig(mine) !== editSig(now)) {
           showToast('Otra persona modificó la reserva que estás editando. Si guardas, se reemplazarán sus cambios.', { duration: 9000 });
         }
         renderReservationsList();
@@ -2835,7 +2971,9 @@
         $('cloudMenu').classList.remove('hidden');
         showGate('off');
         updateSyncPill();
+        $('calendarReviewBtn').classList.toggle('hidden', !calendarEnabled());
         cloudOfferUpload(false);
+        calendarRetryPending().catch((e) => console.error('Calendario: reintento', e));
       }
       function cloudSignedOut() {
         const wasBooted = cloud.booted;
@@ -2846,6 +2984,7 @@
         clearTimeout(cloud.expTimer); cloud.expTimer = null;
         $('cloudMenu').classList.add('hidden');
         $('uploadLocalBtn').classList.add('hidden');
+        $('calendarReviewBtn').classList.add('hidden');
         confirmModal.classList.add('hidden');
         exportDropdown.classList.add('hidden');
         reservations = [];
@@ -2923,11 +3062,127 @@
           try { await cloud.T.signOut(); } catch (e) { cloudSignedOut(); }
         });
         $('uploadLocalBtn').addEventListener('click', () => { exportDropdown.classList.add('hidden'); cloudOfferUpload(true); });
+        $('calendarReviewBtn').addEventListener('click', () => { exportDropdown.classList.add('hidden'); calendarReview(); });
         document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') cloudFlushExpenses(); });
         window.addEventListener('pagehide', cloudFlushExpenses);
         window.addEventListener('online', () => { cloud.online = true; updateSyncPill(); });
         window.addEventListener('offline', () => { cloud.online = false; updateSyncPill(); });
         document.addEventListener('focusout', () => { if (cloud.booted) setTimeout(reconcileExpenses, 150); });
+      }
+
+      /* ================= CALENDARIO (Fase 3) =================
+         La app de finanzas pide al Apps Script del calendario que publique o libere las fechas de una reserva
+         confirmada. Solo se manda el id: el script lee la reserva de Firestore con el token de quien está
+         conectado. Por eso hay que esperar a que Firestore confirme la escritura antes de llamar. */
+      function normalizeText(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+      function classifyTitle(title) { // misma lógica que el script de la web pública
+        const t = normalizeText(title);
+        if (t.includes('posada completa')) return 'posada';
+        if (t.includes('galapagos')) return 'galapagos';
+        if (t.includes('carey')) return 'carey';
+        return null;
+      }
+      function calendarTitle(cabin, guest) {
+        const base = cabin === 'carey' ? 'Reservación Cabaña Carey' : cabin === 'posada' ? 'Reservación Posada Completa' : 'Reservación Cabaña Galápagos';
+        return base + ' - ' + guest;
+      }
+      function guestBreaksParser(cabin, guest) { return classifyTitle(calendarTitle(cabin, guest)) !== cabin; }
+      function calWanted(r) { return r.confirmada === true && r.attendance !== 'reprogramacion'; }
+      function calSig(r) { return JSON.stringify([calWanted(r), r.cabin, (r.guest || '').trim(), r.checkIn, r.checkOut]); }
+      function needsCalSync(r) {
+        return !!((calWanted(r) || r.cal.eventId) && calSig(r) !== r.cal.sig && !(r.checkOut < isoToday() && !r.cal.eventId));
+      }
+      function calendarEnabled() {
+        return !!(CLOUD && cloud.booted && (window.CASITA_TEST_CALENDAR || (window.CASITA_CALENDAR_URL && cloud.T && cloud.T.getIdToken)));
+      }
+      const calBusy = new Set();       // ids con una llamada en curso
+      const calDelTimers = new Map();  // ids de reservas borradas esperando su llamada (por si se pulsa «Deshacer»)
+
+      async function calendarPost(payload) {
+        const idToken = cloud.T && cloud.T.getIdToken ? await cloud.T.getIdToken() : '';
+        const body = { ...payload, idToken };
+        if (window.CASITA_TEST_CALENDAR) return await window.CASITA_TEST_CALENDAR(body);
+        const resp = await fetch(window.CASITA_CALENDAR_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+        return await resp.json();
+      }
+      const CAL_FAIL = ['error', 'no_autorizado'];
+      const CAL_KNOWN = ['publicada', 'liberada', 'sin_evento', 'conflicto', 'nombre_invalido', 'datos_incompletos', 'pasada', 'no_autorizado', 'error'];
+      function calChoquesText(list) {
+        return (list || []).map((c) => (c.titulo || 'Evento') + (c.desde ? ' (' + formatShortDate(c.desde) + (c.hasta ? ' — ' + formatShortDate(c.hasta) : '') + ')' : '')).join('; ');
+      }
+      async function calendarSync(id, opts = {}) {
+        // opts.forzar: reintento manual; esta función nunca compara firmas (eso lo hace quien la llama con needsCalSync),
+        // así que forzar basta con llamarla directamente aunque la firma no haya cambiado.
+        if (!calendarEnabled() || calBusy.has(id)) return;
+        const r0 = reservations.find((x) => x.id === id);
+        const sentSig = r0 ? calSig(r0) : '';
+        calBusy.add(id);
+        if (r0) renderReservationsList();
+        let res;
+        try {
+          const ok = await cloud.lastCommit;
+          if (!ok) res = { status: 'error', msg: 'No se pudo guardar la reserva en la nube; no se llamó al calendario.' };
+          else res = await calendarPost({ accion: 'sincronizar', id });
+        } catch (e) {
+          console.error('Calendario', e);
+          res = { status: 'error', msg: 'No se pudo conectar con el calendario.' };
+        }
+        calBusy.delete(id);
+        if (!res || typeof res !== 'object' || !CAL_KNOWN.includes(res.status)) {
+          res = { status: 'error', msg: (res && res.msg) || 'Respuesta inesperada del calendario.' };
+        }
+        const cur = reservations.find((x) => x.id === id);
+        if (!cur) return; // la reserva ya no existe (se borró): el evento quedó liberado, no hay dónde guardar nada
+        const prev = cur.cal;
+        const eventId = res.eventId !== undefined && res.eventId !== null ? String(res.eventId)
+          : (res.status === 'liberada' || res.status === 'sin_evento' ? '' : prev.eventId);
+        const failed = CAL_FAIL.includes(res.status);
+        cur.cal = normCal({
+          status: res.status, eventId, sig: failed ? (opts.forzar ? '' : prev.sig) : sentSig, // en un reintento forzado prev.sig ya coincide: se vacía para que se reintente al abrir la app
+          at: new Date().toISOString(), msg: res.msg || '', choques: res.choques
+        });
+        saveReservations();
+        if (editingReservationId === id) { reservationDraft.cal = normCal(cur.cal); renderDraftHint(); }
+        renderReservationsList();
+        if (res.status === 'conflicto') {
+          showToast('Esas fechas chocan con otra reserva en el calendario' + (cur.cal.choques.length ? ': ' + calChoquesText(cur.cal.choques) : '') + '. No se bloquearon en la web.', { duration: 12000 });
+        } else if (res.status === 'nombre_invalido') {
+          showToast(res.msg || 'El nombre contiene una palabra que la web pública usa para clasificar. Cámbialo.', { duration: 12000 });
+        } else if (res.status === 'error') {
+          showToast('No se pudo actualizar el calendario' + (res.msg ? ': ' + res.msg : '') + '. Se reintentará al abrir la app.', { duration: 9000 });
+        }
+        if (!failed && calSig(cur) !== sentSig && needsCalSync(cur)) calendarSync(id); // se editó mientras esperaba la respuesta
+      }
+      async function calendarRetryPending() {
+        if (!calendarEnabled()) return;
+        const ids = reservations.filter(needsCalSync).map((r) => r.id);
+        for (const id of ids) { await calendarSync(id); }
+      }
+      async function calendarReview() {
+        if (!calendarEnabled()) return;
+        showToast('Revisando el calendario…', { duration: 4000 });
+        let r;
+        try { r = await calendarPost({ accion: 'revisar', dryRun: true }); }
+        catch (e) { console.error(e); showToast('No se pudo conectar con el calendario.', { duration: 7000 }); return; }
+        if (!r || r.status !== 'revisado') { showToast('No se pudo revisar el calendario' + (r && r.msg ? ': ' + r.msg : ': respuesta inesperada del servicio.'), { duration: 8000 }); return; }
+        const list = Array.isArray(r.huerfanos) ? r.huerfanos : [];
+        if (!list.length) { showToast('Calendario al día: no hay fechas bloqueadas sin reserva.', { duration: 5000 }); return; }
+        openConfirm({
+          title: 'Fechas bloqueadas sin reserva',
+          bodyHtml: 'Estos eventos del calendario ya no tienen una reserva confirmada en finanzas. Si los borras, esas fechas vuelven a estar libres en la web:' +
+            '<ul class="mt-2 space-y-1 text-left">' + list.map((h) => '<li>• <strong>' + escapeHtml(h.titulo || 'Evento') + '</strong> ' + escapeHtml((h.desde || '') + (h.hasta ? ' — ' + h.hasta : '')) + (h.motivo ? ' <span class="text-arena-texto">(' + escapeHtml(h.motivo) + ')</span>' : '') + '</li>').join('') + '</ul>',
+          confirmLabel: 'Borrar del calendario',
+          onConfirm: async () => {
+            try {
+              const d = await calendarPost({ accion: 'revisar', borrar: list.map((h) => h.eventId) });
+              if (!d || d.ok === false) throw new Error((d && d.msg) || 'fallo');
+              const n = Array.isArray(d.borrados) ? d.borrados.length : 0;
+              const o = Array.isArray(d.omitidos) ? d.omitidos.length : 0;
+              showToast(n + (n === 1 ? ' evento borrado' : ' eventos borrados') + ' del calendario.' +
+                (o ? ' ' + o + (o === 1 ? ' se omitió' : ' se omitieron') + ' porque ya no eran huérfanos (su reserva existe).' : ''), { duration: o ? 10000 : 6000 });
+            } catch (e) { console.error(e); showToast('No se pudieron borrar los eventos del calendario.', { duration: 7000 }); }
+          }
+        });
       }
 
       /* ================= INICIALIZACIÓN ================= */
