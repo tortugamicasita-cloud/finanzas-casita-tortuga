@@ -1336,7 +1336,27 @@
       function isSimpleRowFilled(row) {
         return String(row.concept || '').trim() !== '' || String(row.amount || '').trim() !== '';
       }
-      function autosize(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
+      // Ajusta la altura al contenido. Si se mide con la página aún sin estilos o con otro ancho,
+      // la altura queda desfasada: por eso se vigila el ancho y se vuelve a medir cuando cambia.
+      const autosizeWidths = new WeakMap();
+      const autosizeObserver = typeof ResizeObserver === 'function'
+        ? new ResizeObserver((entries) => {
+            entries.forEach((en) => {
+              const el = en.target;
+              if (el.clientWidth > 0 && autosizeWidths.get(el) !== el.clientWidth) autosize(el);
+            });
+          })
+        : null;
+      function autosize(el) {
+        if (autosizeObserver && !autosizeWidths.has(el)) autosizeObserver.observe(el);
+        if (!el.clientWidth) return; // oculto o sin medidas: se mide cuando aparezca
+        autosizeWidths.set(el, el.clientWidth);
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 2 + 'px';
+      }
+      function autosizeAll() { document.querySelectorAll('textarea[data-field="concept"]').forEach(autosize); }
+      window.addEventListener('load', autosizeAll);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(autosizeAll);
 
       /* ================= TABLAS SIMPLES (FIJOS, VARIABLES, INVERSIÓN) ================= */
       function renderSimpleTable(key, rowsContainerId, actionContainerId, badgeId) {
