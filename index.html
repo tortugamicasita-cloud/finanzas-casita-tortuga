@@ -979,7 +979,7 @@
           checkOut: o.checkOut || '',
           nights: o.nights !== undefined && o.nights !== null ? String(o.nights) : '',
           lowSeasonDiscount: o.lowSeasonDiscount === 'si' || o.lowSeasonDiscount === 'no' ? o.lowSeasonDiscount : '',
-          attendance: o.attendance === 'asistio' || o.attendance === 'reprogramacion' ? o.attendance : 'pendiente',
+          attendance: o.attendance === 'reprogramacion' ? 'reprogramacion' : 'confirmado', // 'pendiente', 'asistio' y vacío (versiones anteriores) = confirmado
           rescheduleNote: o.rescheduleNote || '',
           confirmada: o.confirmada === true,
           cal: normCal(o.cal),
@@ -1487,9 +1487,7 @@
             : 'border-arena-borde bg-white text-arena-oscuro';
         const attendanceClass = row.attendance === 'reprogramacion'
           ? 'border-[#C98A2E] bg-[#FDF4E7] text-[#8A5A19] font-bold'
-          : row.attendance === 'asistio'
-            ? 'border-aguamarina-principal bg-aguamarina-suave/70 text-aguamarina-oscuro font-bold'
-            : 'border-arena-borde bg-white text-arena-oscuro';
+          : 'border-arena-borde bg-white text-arena-oscuro';
 
         const isBs = paymentDraft.currency === 'Bs';
         const payEquivUsd = paymentUsd(paymentDraft);
@@ -1510,19 +1508,13 @@
                   class="soft-input w-full min-h-[44px] px-3 py-1.5 rounded-xl border border-arena-borde bg-white text-sm text-arena-oscuro" />
               </div>
               <div class="sm:col-span-4">
-                <label for="f-attendance" class="${LBL}">Asistencia</label>
+                <label for="f-attendance" class="${LBL}">Estado</label>
                 <select id="f-attendance" data-draft-field="attendance" class="soft-input w-full min-h-[44px] px-2.5 py-1.5 rounded-xl border text-sm cursor-pointer ${attendanceClass}">
-                  <option value="pendiente" ${row.attendance === 'pendiente' ? 'selected' : ''}>Por confirmar</option>
-                  <option value="asistio" ${row.attendance === 'asistio' ? 'selected' : ''}>Asistió</option>
+                  <option value="confirmado" ${row.attendance === 'confirmado' ? 'selected' : ''}>Confirmado</option>
                   <option value="reprogramacion" ${row.attendance === 'reprogramacion' ? 'selected' : ''}>Reprogramación</option>
                 </select>
               </div>
             </div>
-
-            <label for="f-confirmada" class="flex items-center gap-2 min-h-[36px] cursor-pointer text-sm font-bold text-aguamarina-oscuro">
-              <input id="f-confirmada" type="checkbox" data-draft-field="confirmada" ${row.confirmada ? 'checked' : ''} class="w-5 h-5 cursor-pointer accent-[#1F8F85]" />
-              Confirmada · bloquear fechas en la web
-            </label>
 
             <div class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end">
               <div class="col-span-1 sm:col-span-3">
@@ -1655,16 +1647,14 @@
         if (total > 0 && paid > total + 0.005) {
           parts.push(`<div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C] font-bold">Los pagos (${fmtUsd(paid)}) superan el total (${fmtUsd(total)}). Revisa el monto o la tasa.</div>`);
         }
-        if (!row.confirmada && total > 0 && paid >= total * 0.5 - 0.004) {
-          parts.push(`<div class="rounded-xl bg-aguamarina-muysuave border border-aguamarina-claro/70 px-3 py-2 text-xs text-aguamarina-oscuro font-bold">Ya pagó el 50 %: marca «Confirmada» para bloquear las fechas en la web.</div>`);
+        const publica = row.attendance !== 'reprogramacion';
+        if (publica && String(row.guest || '').trim() && guestBreaksParser(row.cabin, String(row.guest).trim())) {
+          parts.push(`<div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C] font-bold">El nombre «${escapeHtml(String(row.guest).trim())}» contiene una palabra que la web pública usa para clasificar las reservas (Galápagos, Carey, Posada completa) y mezclaría las fechas con otra cabaña. Cámbialo para poder guardar la reserva como Confirmado (o márcala como Reprogramación).</div>`);
         }
-        if (row.confirmada && String(row.guest || '').trim() && guestBreaksParser(row.cabin, String(row.guest).trim())) {
-          parts.push(`<div role="alert" class="rounded-xl bg-[#FDE8E8] border border-[#E9B5B5] px-3 py-2 text-xs text-[#9B2C2C] font-bold">El nombre «${escapeHtml(String(row.guest).trim())}» contiene una palabra que la web pública usa para clasificar las reservas (Galápagos, Carey, Posada completa) y mezclaría las fechas con otra cabaña. Cámbialo para poder guardar la reserva como confirmada.</div>`);
+        if (publica && !calendarEnabled()) {
+          parts.push(`<div class="rounded-xl bg-arena-suave border border-arena-borde px-3 py-2 text-xs text-arena-texto">El calendario no está conectado en esta sesión: la reserva queda como Confirmado, pero no se bloquean fechas en la web.</div>`);
         }
-        if (row.confirmada && !calendarEnabled()) {
-          parts.push(`<div class="rounded-xl bg-arena-suave border border-arena-borde px-3 py-2 text-xs text-arena-texto">El calendario no está conectado en esta sesión: la reserva queda marcada como confirmada, pero no se bloquean fechas en la web.</div>`);
-        }
-        if (editingReservationId && (row.confirmada || row.cal.eventId || row.cal.status)) {
+        if (editingReservationId && (publica || row.cal.eventId || row.cal.status)) {
           parts.push(`<p class="text-xs text-arena-texto">Calendario: <strong>${escapeHtml(calStatusText(row.cal))}</strong></p>`);
         }
         el.innerHTML = parts.join('');
@@ -1706,10 +1696,10 @@
 
       function wireReservationForm(container) {
         container.querySelectorAll('[data-draft-field]').forEach((el) => {
-          const eventType = el.tagName === 'SELECT' || el.type === 'date' || el.type === 'checkbox' ? 'change' : 'input';
+          const eventType = el.tagName === 'SELECT' || el.type === 'date' ? 'change' : 'input';
           el.addEventListener(eventType, (e) => {
             const field = e.target.dataset.draftField;
-            let value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+            let value = e.target.value;
             if ((field === 'total' || field === 'nights') && parseNum(value) < 0) { value = ''; e.target.value = ''; }
             reservationDraft[field] = value;
 
@@ -1730,7 +1720,7 @@
               renderReservationForm();
               return;
             }
-            if (field === 'attendance' || field === 'confirmada') { persistDraft(); renderReservationForm(); return; }
+            if (field === 'attendance') { persistDraft(); renderReservationForm(); return; }
 
             if (field === 'nights') {
               applyAutoTotal(reservationDraft);
@@ -1828,14 +1818,11 @@
 
         const diff = nightsBetween(row.checkIn, row.checkOut);
         if (diff !== null && diff <= 0) { showToast('La fecha de salida debe ser posterior a la de entrada.'); return; }
-        if (row.confirmada) {
-          if (!String(row.guest || '').trim()) { showToast('Para confirmar la reserva indica el nombre del huésped.'); return; }
-          if (diff === null || diff <= 0) { showToast('Para confirmar la reserva indica fechas de entrada y salida válidas (la salida, posterior a la entrada).'); return; }
-          if (guestBreaksParser(row.cabin, String(row.guest).trim())) {
-            showToast('El nombre contiene una palabra que la web pública usa para clasificar (Galápagos, Carey, Posada completa). Cámbialo para guardar la reserva como confirmada.', { duration: 9000 });
-            const g = $('f-guest'); if (g) g.focus();
-            return;
-          }
+        if (row.attendance !== 'reprogramacion' && String(row.guest || '').trim() && row.checkOut >= isoToday() && guestBreaksParser(row.cabin, String(row.guest).trim())) {
+          // las reservas pasadas nunca se publican, así que el nombre no las afecta
+          showToast('El nombre contiene una palabra que la web pública usa para clasificar (Galápagos, Carey, Posada completa). Cámbialo para guardar la reserva como Confirmado (o márcala como Reprogramación).', { duration: 9000 });
+          const g = $('f-guest'); if (g) g.focus();
+          return;
         }
         if (parseNum(row.nights) > 0 && row.lowSeasonDiscount === '' && parseNum(row.total) === 0) {
           showToast('Confirma primero si aplica el descuento de temporada baja (-20%).');
@@ -1861,6 +1848,7 @@
         const toSave = cloneReservation(row);
         toSave.period = periodOf(toSave) || currentPeriod();
         toSave.updatedAt = new Date().toISOString();
+        toSave.confirmada = toSave.attendance !== 'reprogramacion'; // se deriva solo al guardar: las reservas antiguas conservan su valor hasta que se abran y se guarden
         const wasEditing = Boolean(editingReservationId);
 
         if (wasEditing) {
@@ -1937,7 +1925,7 @@
         if (target.confirmada || target.cal.eventId) {
           openConfirm({
             title: '¿Eliminar esta reserva?',
-            bodyHtml: `La reserva de <strong>${escapeHtml(target.guest || 'huésped sin nombre')}</strong> está confirmada. Se liberarán sus fechas en la web.`,
+            bodyHtml: `La reserva de <strong>${escapeHtml(target.guest || 'huésped sin nombre')}</strong> está publicada en el calendario. Se liberarán sus fechas en la web.`,
             confirmLabel: 'Sí, eliminar',
             onConfirm: () => performDeleteReservation(id)
           });
@@ -1980,9 +1968,13 @@
       }
 
       function calPillHtml(row) {
-        if (!(row.confirmada || row.cal.eventId)) return '';
+        if (!(row.confirmada || row.cal.eventId)) {
+          // reservas antiguas futuras aún sin publicar: al abrirlas y guardarlas se publican
+          if (row.attendance !== 'reprogramacion' && row.checkOut && row.checkOut >= isoToday()) return '<span class="no-export px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4E7] text-[#8A5A19] border border-[#E7D4B5]" title="Abre la reserva y pulsa Guardar para publicarla">No está en la web</span>';
+          return '';
+        }
         const st = row.cal.status;
-        const bad = st === 'error' || st === 'no_autorizado' || st === 'nombre_invalido';
+        const bad = st === 'error' || st === 'no_autorizado' || st === 'nombre_invalido' || st === 'datos_incompletos';
         if (calendarEnabled() && (calBusy.has(row.id) || (needsCalSync(row) && !bad))) return '<span class="no-export px-2 py-0.5 rounded-full text-[11px] font-bold bg-arena-suave text-arena-texto border border-arena-borde">Sincronizando…</span>';
         if (st === 'publicada') return '<span class="no-export px-2 py-0.5 rounded-full text-[11px] font-bold bg-aguamarina-suave text-aguamarina-oscuro">En la web</span>';
         if (st === 'conflicto') return `<button type="button" data-cal-conflict="${escapeAttr(row.id)}" class="no-export px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDE8E8] text-[#9B2C2C] border border-[#E9B5B5] cursor-pointer">Conflicto</button>`;
@@ -2011,9 +2003,7 @@
         container.innerHTML = sorted.map((row) => {
           const cabinBadgeClass = cabinTheme(row.cabin).badge;
           const pills = [];
-          if (row.attendance === 'asistio') pills.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-aguamarina-suave text-aguamarina-oscuro">Asistió</span>');
           if (row.attendance === 'reprogramacion') pills.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4E7] text-[#8A5A19] border border-[#E7D4B5]">Reprogramación</span>');
-          if (row.attendance === 'pendiente' && row.checkOut && row.checkOut < today) pills.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF4E7] text-[#8A5A19] border border-[#C98A2E]">¿Asistió? Confirmar</span>');
 
           const dateRangeText = row.checkIn && row.checkOut ? `${formatShortDate(row.checkIn)} — ${formatShortDate(row.checkOut)}`
             : row.checkIn ? `Desde ${formatShortDate(row.checkIn)}` : 'Fechas por definir';
