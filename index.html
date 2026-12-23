@@ -2982,6 +2982,7 @@
         showGate('off');
         updateSyncPill();
         $('calendarReviewBtn').classList.toggle('hidden', !calendarEnabled());
+        renderDraftHint(); // el formulario se dibujó antes de booted=true: refresca el aviso del calendario
         cloudOfferUpload(false);
         calendarRetryPending().catch((e) => console.error('Calendario: reintento', e));
       }
